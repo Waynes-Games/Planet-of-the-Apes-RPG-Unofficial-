@@ -1,0 +1,33 @@
+{
+  "id": "pota-d6mv",
+  "title": "Planet of the Apes RPG — D6MV (Unofficial)",
+  "description": "Standalone experimental D6MV system.",
+  "version": "1.0.0-rc.1",
+  "compatibility": {
+    "minimum": "14"
+  },
+  "esmodules": [
+    "scripts/main.mjs"
+  ],
+  "styles": [
+    "styles/pota.css"
+  ],
+  "documentTypes": {
+    "Actor": {
+      "character": {},
+      "npc": {},
+      "beast": {},
+      "vehicle": {}
+    },
+    "Item": {
+      "weapon": {},
+      "armor": {},
+      "equipment": {},
+      "ammunition": {},
+      "ability": {},
+      "psiPower": {},
+      "memento": {}
+    }
+  },
+  "packs": []
+}
