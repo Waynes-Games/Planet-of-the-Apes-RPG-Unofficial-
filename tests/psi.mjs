@@ -1,0 +1,13 @@
+import assert from "node:assert/strict";
+import {psiDN,requiredSkills,canActivate,combined,recovery} from "../scripts/psi.mjs";
+assert.equal(psiDN(10,"ape",true,false),40);
+assert.equal(psiDN(10,"ape",true,false,false),20);
+assert.equal(psiDN(5,"tribalHuman"),15);
+assert.deepEqual(requiredSkills("DIV+TRA"),["div","tra"]);
+assert.throws(()=>requiredSkills("invalid"));
+assert.equal(canActivate({div:3,tra:2},["div","tra"]),false);
+assert.equal(canActivate({div:3,tra:3},["div","tra"]),true);
+assert.equal(combined([10,12],10),true);
+assert.equal(combined([10,9],10),false);
+assert.equal(recovery.severe.dn,20);
+console.log("10 PSI assertions passed");

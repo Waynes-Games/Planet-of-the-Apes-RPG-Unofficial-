@@ -1,0 +1,13 @@
+import assert from "node:assert/strict";
+import {fmt,outcome,pool,injury,armorPenalty,defenses} from "../scripts/rules.mjs";
+assert.equal(fmt(10),"3D+1");
+assert.equal(outcome(20,20),"Partial Success");
+assert.equal(outcome(40,20),"Ordinary Success");
+assert.equal(outcome(41,20),"Exceptional Success");
+assert.equal(outcome(0,20),"Catastrophic Failure");
+assert.equal(pool(9,-5),3);
+assert.equal(pool(10,0,true),20);
+assert.equal(injury(20,10),"wounded");
+assert.equal(armorPenalty(11),3);
+assert.deepEqual(defenses({per:10,dex:11,wil:6}),{surprised:9,readied:9,psyche:6});
+console.log("10 rule assertions passed");

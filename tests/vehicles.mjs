@@ -1,0 +1,15 @@
+import assert from "node:assert/strict";
+import {vehicleDefenses,resistance,maneuverPool,pursuitPool,repairDN,hitLocations,componentPenalty,repairDifficulty} from "../scripts/vehicles.mjs";
+assert.deepEqual(vehicleDefenses(12,6),{stationary:-1,mobile:1});
+assert.deepEqual(vehicleDefenses(12,6,"grand"),{stationary:-4,mobile:-2});
+assert.equal(resistance(12,3,6,true),21);
+assert.equal(resistance(12,3,6,false),15);
+assert.equal(maneuverPool(9,6,false,1),18);
+assert.equal(maneuverPool(9,6,true),6);
+assert.equal(pursuitPool(9,12),21);
+assert.equal(repairDN.heavy,20);
+assert.equal(hitLocations[5],"catastrophic");
+assert.equal(componentPenalty("severe"),9);
+assert.equal(repairDifficulty(20,2,true),23);
+assert.equal(repairDifficulty(10,12),0);
+console.log("12 vehicle assertions passed");

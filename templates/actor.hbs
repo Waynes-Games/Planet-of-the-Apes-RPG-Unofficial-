@@ -1,0 +1,39 @@
+<section class="pota-body">
+<header><h1>PLANET OF THE APES</h1><input name="name" value="{{actor.name}}"></header>
+{{#if vehicle}}
+<h2>Vehicle record</h2>
+<p>Static VSM {{vehicleDefense.stationary}} · Mobile VSM {{vehicleDefense.mobile}}</p>
+<button type="button" data-action="vehicleRoll" data-mode="maneuver">Maneuver</button>
+<button type="button" data-action="vehicleRoll" data-mode="pursuit">Pursuit</button>
+<button type="button" data-action="vehicleRoll" data-mode="resistance">Resistance</button>
+<button type="button" data-action="vehicleScale">Scale resistance</button>
+<button type="button" data-action="vehicleHit">Roll hit location</button>
+<button type="button" data-action="vehicleRepair">Confirm repair</button>
+<label>Drive damage (pips)<input type="number" name="system.driveDamage" value="{{system.driveDamage}}"></label>
+<label>Control damage (pips)<input type="number" name="system.controlDamage" value="{{system.controlDamage}}"></label>
+<label>Armor damage (pips)<input type="number" name="system.armorDamage" value="{{system.armorDamage}}"></label>
+<label>Frame damage (pips)<input type="number" name="system.frameDamage" value="{{system.frameDamage}}"></label>
+<label>Weapon disabled<input type="checkbox" name="system.weaponDisabled" {{checked system.weaponDisabled}}></label>
+<label>Crew<input type="number" name="system.crew" value="{{system.crew}}"></label>
+<label>Passengers<input type="number" name="system.passengers" value="{{system.passengers}}"></label>
+<label>Crew assignments<textarea name="system.crewNotes">{{system.crewNotes}}</textarea></label>
+<label>Cargo<input name="system.cargo" value="{{system.cargo}}"></label>
+<label>Supply<input name="system.supply" value="{{system.supply}}"></label><p>Last damage result: {{system.damageLevel}}</p><button type="button" data-action="resolveDamage">Resolve vehicle damage</button>
+<label>Frame (pips)<input type="number" name="system.frame" value="{{system.frame}}"></label>
+<label>Armor (pips)<input type="number" name="system.armor" value="{{system.armor}}"></label>
+<label>Maneuverability (pips)<input type="number" name="system.maneuver" value="{{system.maneuver}}"></label>
+<label>Speed (pips)<input type="number" name="system.speed" value="{{system.speed}}"></label>
+<label>Scale<input name="system.scale" value="{{system.scale}}"></label>
+{{else}}
+<div class="pota-grid"><label>Species<input name="system.species" value="{{system.species}}"></label><label>Hero Points<input type="number" name="system.hp" value="{{system.hp}}"></label><label>XP<input type="number" name="system.xp" value="{{system.xp}}"></label></div>
+<p>Surprised {{defenses.surprised}} · Readied {{defenses.readied}} · Psyche {{defenses.psyche}} · ARM {{armor}} · Armor penalty {{armorPenalty}}D (applied to affected rolls)</p>
+{{#if armorOver}}<p>Warning: equipped armor exceeds STR.</p>{{/if}}<button type="button" data-action="resist">Roll physical resistance</button><p>Enter die codes in pips: 3D+1 = 10.</p>
+<div class="pota-grid">{{#each groups}}<fieldset><legend>{{label}}</legend><div class="pota-line"><input type="number" min="0" name="system.attributes.{{k}}" value="{{value}}"><button type="button" data-action="roll" data-pool="{{rollPool}}" data-label="{{label}}">{{code}}</button></div>
+{{#each skills}}<div class="pota-line"><span>{{name}}</span><input type="number" min="0" name="system.skills.{{key}}" value="{{value}}"><button type="button" data-action="roll" data-pool="{{sum}}" data-label="{{name}}">{{code}}</button></div>{{/each}}</fieldset>{{/each}}</div>
+<button type="button" data-action="resolveDamage">Resolve physical damage</button><button type="button" data-action="resolveMental">Resolve mental attack</button><label>Mental trauma<input name="system.trauma" value="{{system.trauma}}"></label><h2>PSI Skills (pips)</h2><label>Divine<input type="number" name="system.psi.div" value="{{system.psi.div}}"></label><label>Manipulate<input type="number" name="system.psi.man" value="{{system.psi.man}}"></label><label>Transmogrify<input type="number" name="system.psi.tra" value="{{system.psi.tra}}"></label><button type="button" data-action="learnPsi">Learn PSI Skill (LG)</button><button type="button" data-action="recoverMental">Confirm mental recovery</button><h2>Advancement</h2><button type="button" data-action="baseline">Record creation baseline (LG)</button><button type="button" data-action="advance">Advance one pip (LG)</button><button type="button" data-action="reward">Award XP / HP (LG)</button><details><summary>Advancement history</summary>{{#each system.history}}<p>{{this}}</p>{{/each}}</details><label>Injury<input name="system.injury" value="{{system.injury}}"></label>
+<label>Motive<input name="system.motive" value="{{system.motive}}"></label><label>Quirk<input name="system.quirk" value="{{system.quirk}}"></label>
+{{/if}}
+<button type="button" data-action="importLibrary">Import starter library (LG)</button><button type="button" data-action="generateEncounter">Generate encounter actors (LG)</button>{{#unless vehicle}}<label>NPC category<input name="system.category" value="{{system.category}}"></label><label>Defeated<input type="checkbox" name="system.defeated" {{checked system.defeated}}></label><button type="button" data-action="quickDefeat">Confirm Cannon Fodder defeat (LG)</button><button type="button" data-action="addNatural">Add natural attack</button>{{/unless}}<h2>Inventory <button type="button" data-action="addItem">Add item</button></h2>
+{{#each items}}<div class="pota-line"><span>{{name}} ({{type}}) ×{{quantity}} {{#if equipped}}Equipped{{/if}}</span>{{#if psiPower}}<button type="button" data-action="activatePsi" data-id="{{id}}">Activate PSI</button>{{#if psiActive}}<span>Maintained (manual)</span><button type="button" data-action="endPsi" data-id="{{id}}">End power</button>{{/if}}{{/if}}{{#if weapon}}<button type="button" data-action="attack" data-id="{{id}}">Attack</button><button type="button" data-action="weaponDamage" data-id="{{id}}">Damage</button>{{#if trackAmmo}}<span>{{loaded}}/{{capacity}} · Reserve {{reserve}}</span><button type="button" data-action="reload" data-id="{{id}}">Reload</button>{{/if}}{{/if}}<button type="button" data-action="editItem" data-id="{{id}}">Edit</button><button type="button" data-action="deleteItem" data-id="{{id}}">Remove</button></div>{{/each}}
+<label>Notes<textarea name="system.notes">{{system.notes}}</textarea></label>
+</section>

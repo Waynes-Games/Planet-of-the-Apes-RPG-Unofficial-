@@ -1,0 +1,13 @@
+import assert from "node:assert/strict";
+import {armorModifier,weaponDamage,consumeAmmo,reload} from "../scripts/armory.mjs";
+assert.equal(armorModifier("dex","",5),-3);
+assert.equal(armorModifier("per","marksmanship",8),-6);
+assert.equal(armorModifier("kno","scholar",11),0);
+assert.equal(weaponDamage(9,4,"strength"),13);
+assert.equal(weaponDamage(9,4,"fixed"),4);
+assert.equal(consumeAmmo(3,1,true),2);
+assert.equal(consumeAmmo(0,1,false),0);
+assert.throws(()=>consumeAmmo(0,1,true));
+assert.deepEqual(reload(2,6,3),{loaded:5,reserve:0});
+assert.deepEqual(reload(6,6,9),{loaded:6,reserve:9});
+console.log("10 armory assertions passed");

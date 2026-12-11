@@ -1,0 +1,13 @@
+import assert from "node:assert/strict";
+import {skillCost,attributeCost,canImprove,spend,abilityCost} from "../scripts/advancement.mjs";
+assert.equal(skillCost(9,6),5);
+assert.equal(skillCost(9,6,"rapid"),3);
+assert.equal(skillCost(9,6,"skillOnly"),2);
+assert.equal(skillCost(9,0,"skillOnly"),0);
+assert.equal(attributeCost(10),18);
+assert.equal(canImprove(11,9),true);
+assert.equal(canImprove(12,9),false);
+assert.equal(spend(10,5),5);
+assert.throws(()=>spend(2,3));
+assert.equal(abilityCost(2),20);
+console.log("10 advancement assertions passed");

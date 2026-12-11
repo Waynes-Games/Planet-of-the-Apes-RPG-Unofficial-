@@ -1,0 +1,15 @@
+import assert from "node:assert/strict";
+import {wildFormula,wildStatus,wildLabel,explosionEligible,registerDiceColors} from "../scripts/dice.mjs";
+assert.equal(wildFormula(3),"1d6[pota-wild] + 0");
+assert.equal(wildFormula(10),"1d6[pota-wild] + 2d6[pota-ivory] + 1");
+assert.throws(()=>wildFormula(2));
+assert.equal(wildStatus(6),"Advantage");
+assert.equal(wildStatus(1),"Complication");
+assert.equal(wildLabel(1),"Ω");
+assert.equal(explosionEligible(6,9,10),true);
+assert.equal(explosionEligible(6,10,10),false);
+assert.equal(explosionEligible(1,9,10),false);
+const colors=[];registerDiceColors({addColorset:c=>colors.push(c)});
+assert.equal(colors.length,2);
+assert.equal(colors[0].background,"#386641");
+console.log("11 dice assertions passed");

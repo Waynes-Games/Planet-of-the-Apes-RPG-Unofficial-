@@ -1,2 +1,26 @@
-# Planet-of-the-Apes-RPG-Unofficial-
-Planet of the Apes RPG (Unofficial) Foundry/Forge VTT
+# POTA D6MV 0.8.0 experimental alpha
+Unofficial fan system targeting Foundry V14; no live Foundry testing performed.
+Extract pota-d6mv into Data/systems in a disposable local Foundry installation.
+For Forge a supported custom system import or publicly hosted manifest and archive is required; neither is verified.
+New: manual damage/resistance total entry with confirmation, injury escalation, mental trauma resolver, last vehicle damage result, Basic Action penalties on skill rolls. Scale calculation available as source utility only.
+Damage rolls, resistance rolls, injury penalties, recovery, initiative, token effects, vehicle component damage, and trauma duration remain manual. Vehicle damage field records last result, not cumulative damage. Dice So Nice 3D integration and compendiums are not included.
+Use a new test world or back up existing worlds. Die codes are entered in pips (3D+1 = 10). No migrations tested.
+Run node tests/rules.mjs and node tests/combat.mjs from the system directory.
+
+Armory: attack and damage buttons, STR or fixed damage, physical resistance roll, affected skill armor penalties, optional per-weapon ammunition and reload. Set damage mode to "strength" or "fixed". Ammunition defaults to unlimited; tracked attacks consume one round, reserve is per weapon. Range and properties are notes only. Armor overlap, movement restrictions, reload action enforcement, injury penalties, exceptional damage and target linking remain manual. Displayed skill codes are unmodified base codes; roll pools include armor penalties. Natural attacks can be entered as strength-mode weapons. No live Foundry test.
+
+Advancement: GM records creation baseline once, awards XP/HP, purchases one pip with confirmation, and views history. World setting selects combined Attribute+Skill (default), rapid, or skill-only cost (can be zero for untrained skills). GM must enforce end-of-session purchases. Attribute cap is original +1D. Existing characters require a manually verified baseline. Just a Flesh Wound is offered before incoming physical injury is applied. Redo, exploding dice, full Advantage/Complication choices and ability purchase UI are not implemented. Ability cost utility only. No live Foundry testing.
+
+PSI: editable skills, GM learning for 6 XP, configurable power items, separate required skill rolls, optional mind modifiers, faction modifier, manual maintained state and recovery confirmation. Meeting DN counts as activation with partial success adjudicated by LG. Power-specific effects, fatigue, backlash, automatic maintenance costs and termination, target resistance, and subsequent PSI advancement remain manual or absent. No official power compendium. Recovery confirmation assumes LG has resolved the required roll and time. No live Foundry test.
+
+Vehicles: static/mobile VSM, maneuver/pursuit rolls with manually entered driver and crew values, resistance and scale-adjusted resistance, component damage tracking, hit location roll, manual repair confirmation, crew/cargo/supply records. Hit locations must be applied once per hit manually. Occupant and catastrophic effects, destroyed components, mounted weapon attacks, crew action enforcement, jury-rig duration, repair rolls/time, and automatic pursuit adjudication remain manual or absent. Repair subtracts selected severity penalty; confirm actual repair with LG. No live Foundry test.
+
+NPC generator: GM can create 1–20 independent world actors from any actor sheet. Category budgets follow prior project design; role-weighted whole-dice allocation, minimum 1D per Attribute, no maximum, species labels, and zero starting NPC HP are provisional generator choices, not official templates. Review generated stats. No automatic token placement, encounter balancing, species-specific rules, or defining ability automation. Natural attacks are configurable weapon items. Cannon Fodder defeat requires GM confirmation of successful hit and does not imply death. No live Foundry test.
+
+Dice: optional Dice So Nice colorsets registered on diceSoNiceReady; flavored standard d6 terms request green Wild and ivory regular dice. Omega is still chat-only, not a custom 3D face. Failed ordinary actor rolls with Wild 6 offer an explosion chain and one HP reward (non-vehicle). Extra dice are separate chat rolls; final total is a separate summary. PSI explosions, Redo, other Advantage/Complication choices and concurrency protection remain unfinished. No dependency on Dice So Nice for numerical rolls. API reference: https://riccisi.gitlab.io/foundryvtt-dice-so-nice/api/customization/ . No live Foundry or DSN test.
+
+## 0.9.0 starter library
+Open an actor sheet as GM and click Import starter library. Creates 3 original character examples and 11 Items in world directories, skipping matching name/type. These are not official stat blocks or actual compendium packs. See docs/TEST-CHECKLIST.md. Local HTML escaping replaces uncertain Foundry helper. Vehicle HP options disabled. No live Foundry or Forge test; no hosted manifest. Omega 3D face still pending.
+
+## 1.0.0-rc.1
+Distribution candidate; see docs/INSTALL.md. Root-layout ZIP for hosting, sheet registration compatibility fallback. No live validation or hosted manifest.
