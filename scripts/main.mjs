@@ -69,13 +69,34 @@ async function rollActor(actor,base,label,onRoll=null){
 
 }
 class PotaActorSheet extends HandlebarsApplicationMixin(ActorSheetV2){
- static DEFAULT_OPTIONS={classes:["pota","sheet","actor"],position:{width:760,height:740},form:{submitOnChange:true,closeOnSubmit:false},actions:{browseEquipment:PotaActorSheet.browseEquipment,roll:PotaActorSheet.roll,addItem:PotaActorSheet.addItem,editItem:PotaActorSheet.editItem,deleteItem:PotaActorSheet.deleteItem,resolveDamage:PotaActorSheet.resolveDamage,resolveMental:PotaActorSheet.resolveMental,attack:PotaActorSheet.attack,weaponDamage:PotaActorSheet.weaponDamage,reload:PotaActorSheet.reload,resist:PotaActorSheet.resist,advance:PotaActorSheet.advance,baseline:PotaActorSheet.baseline,reward:PotaActorSheet.reward,fleshWound:PotaActorSheet.fleshWound,activatePsi:PotaActorSheet.activatePsi,endPsi:PotaActorSheet.endPsi,learnPsi:PotaActorSheet.learnPsi,recoverMental:PotaActorSheet.recoverMental,vehicleRoll:PotaActorSheet.vehicleRoll,vehicleHit:PotaActorSheet.vehicleHit,vehicleRepair:PotaActorSheet.vehicleRepair,vehicleScale:PotaActorSheet.vehicleScale,generateEncounter:PotaActorSheet.generateEncounter,quickDefeat:PotaActorSheet.quickDefeat,addNatural:PotaActorSheet.addNatural,importLibrary:PotaActorSheet.importLibrary}};
+ static DEFAULT_OPTIONS={classes:["pota","sheet","actor"],position:{width:760,height:740},form:{submitOnChange:true,closeOnSubmit:false},actions:{choosePortrait:PotaActorSheet.choosePortrait,chooseToken:PotaActorSheet.chooseToken,copyPortrait:PotaActorSheet.copyPortrait,configureToken:PotaActorSheet.configureToken,browseEquipment:PotaActorSheet.browseEquipment,roll:PotaActorSheet.roll,addItem:PotaActorSheet.addItem,editItem:PotaActorSheet.editItem,deleteItem:PotaActorSheet.deleteItem,resolveDamage:PotaActorSheet.resolveDamage,resolveMental:PotaActorSheet.resolveMental,attack:PotaActorSheet.attack,weaponDamage:PotaActorSheet.weaponDamage,reload:PotaActorSheet.reload,resist:PotaActorSheet.resist,advance:PotaActorSheet.advance,baseline:PotaActorSheet.baseline,reward:PotaActorSheet.reward,fleshWound:PotaActorSheet.fleshWound,activatePsi:PotaActorSheet.activatePsi,endPsi:PotaActorSheet.endPsi,learnPsi:PotaActorSheet.learnPsi,recoverMental:PotaActorSheet.recoverMental,vehicleRoll:PotaActorSheet.vehicleRoll,vehicleHit:PotaActorSheet.vehicleHit,vehicleRepair:PotaActorSheet.vehicleRepair,vehicleScale:PotaActorSheet.vehicleScale,generateEncounter:PotaActorSheet.generateEncounter,quickDefeat:PotaActorSheet.quickDefeat,addNatural:PotaActorSheet.addNatural,importLibrary:PotaActorSheet.importLibrary}};
  static PARTS={form:{template:"systems/pota-d6mv/templates/actor.hbs"}};
  async _prepareContext(options){
  const c=await super._prepareContext(options),a=this.document,s=a.system;
  const vehicle=a.type==="vehicle";
  const armor=a.items.filter(i=>i.type==="armor"&&i.system.equipped).reduce((n,i)=>n+i.system.rating,0);
  return {...c,actor:a,system:s,vehicle,vehicleDefense:vehicle?vehicleDefenses(Math.max(0,s.frame-s.frameDamage),Math.max(0,s.maneuver-s.controlDamage),s.scale):{},items:a.items.map(i=>({id:i.id,name:i.name,type:i.type,quantity:i.system.quantity,equipped:i.system.equipped,psiPower:!vehicle&&i.type==="psiPower",psiActive:i.system.psiActive,weapon:!vehicle&&i.type==="weapon",trackAmmo:i.system.trackAmmo,loaded:i.system.loaded,capacity:i.system.capacity,reserve:i.system.reserve})),armor:fmt(armor),armorOver:!vehicle&&armor>s.attributes.str,armorPenalty:armorPenalty(armor),defenses:vehicle?{}:defenses(s.attributes),groups:vehicle?[]:Object.entries(ATTR).map(([k,label])=>({k,label,value:s.attributes[k],rollPool:s.attributes[k]+armorModifier(k,"",armor),code:fmt(s.attributes[k]),skills:SKILLS[k].map(n=>({name:n,key:key(n),value:s.skills[key(n)],sum:s.attributes[k]+s.skills[key(n)]+armorModifier(k,key(n),armor),code:fmt(s.attributes[k]+s.skills[key(n)])}))}))};
+ }
+ static async choosePortrait(){return PotaActorSheet.pickArtwork(this.document,false);}
+ static async chooseToken(){return PotaActorSheet.pickArtwork(this.document,true);}
+ static async pickArtwork(actor,token){
+ if(!actor.isOwner)return;
+ const Picker=foundry.applications.apps.FilePicker.implementation;
+ const current=token?actor.prototypeToken.texture.src:actor.img;
+ const picker=new Picker({type:"image",current,callback:async path=>{
+ if(path)await actor.update(token?{"prototypeToken.texture.src":path}:{img:path});
+ }});
+ return picker.browse();
+ }
+ static async copyPortrait(){
+ const actor=this.document;if(!actor.isOwner)return;
+ await actor.update({"prototypeToken.texture.src":actor.img});
+ }
+ static async configureToken(){
+ const actor=this.document;if(!actor.isOwner)return;
+ const sheet=actor.prototypeToken.sheet;
+ if(sheet)return sheet.render({force:true});
+ ui.notifications.warn("Use the Actor directory's prototype token configuration.");
  }
  static async browseEquipment(){
  const actor=this.document;

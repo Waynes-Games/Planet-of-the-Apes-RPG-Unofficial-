@@ -1,0 +1,2 @@
+# RC2 artwork smoke test
+On a test world, open each Actor type. Select a portrait, then a different token image. Close and reopen the sheet and verify persistence. Copy portrait to token, then configure prototype token. Drag a new token onto a scene and verify its image. Existing placed tokens are not modified. Verify a non-owner cannot change artwork. FilePicker and token sheet API require live Foundry v14 verification.

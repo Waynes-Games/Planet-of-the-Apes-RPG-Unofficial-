@@ -1,5 +1,5 @@
 <section class="pota-body">
-<header><h1>PLANET OF THE APES</h1><input name="name" value="{{actor.name}}"></header>
+<header><h1>PLANET OF THE APES</h1><div class="pota-artwork"><div><button type="button" data-action="choosePortrait" title="Select character portrait"><img src="{{actor.img}}" alt="Actor portrait"></button><small>Portrait</small></div><div><button type="button" data-action="chooseToken" title="Select prototype token artwork"><img src="{{actor.prototypeToken.texture.src}}" alt="Token artwork"></button><small>Token</small></div><div class="pota-artwork-controls"><input name="name" value="{{actor.name}}"><button type="button" data-action="copyPortrait">Copy portrait to token</button><button type="button" data-action="configureToken">Configure prototype token</button></div></div></header>
 {{#if vehicle}}
 <h2>Vehicle record</h2>
 <p>Static VSM {{vehicleDefense.stationary}} · Mobile VSM {{vehicleDefense.mobile}}</p>
