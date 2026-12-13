@@ -1,0 +1,2 @@
+# RC2 release candidate
+Includes portrait and prototype token controls, 23 archetypes and 23 suggested pregenerated characters, 29 starter equipment entries, five world compendiums and optional Omega dice appearance. Back up the world before updating. Automated tests do not exercise Foundry or DSN runtime. Review equipment quantities, special bonuses, faction options and placeholder items. Use a test world to validate image picker, compendium creation, inventory picker and dice rendering before campaign use.
