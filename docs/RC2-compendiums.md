@@ -1,0 +1,2 @@
+# Native world compendiums
+As GM, open an Actor sheet and click Install compendiums (GM). Confirm, then open Compendium Packs. Five native world packs are populated using Foundry document APIs rather than shipping precompiled LevelDB files. Re-run to add missing records; matching names and types are skipped. Existing records are not updated. Check pack ownership before granting player access. Test importing an Actor and dragging an Item onto an Actor sheet. Runtime API and permissions require Foundry v14 verification. World packs are per-world, not system-wide bundled packs.
