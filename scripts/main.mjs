@@ -1,3 +1,4 @@
+import {characterRecords} from "./archetypes.mjs";
 import {equipmentCatalog} from "./equipment-catalog.mjs";
 import {items as starterItems,characters as starterCharacters,missingRecords} from "./library.mjs";
 import {wildFormula,wildStatus,wildLabel,explosionEligible,registerDiceColors,diceThemes,selectedDice} from "./dice.mjs";
@@ -69,7 +70,7 @@ async function rollActor(actor,base,label,onRoll=null){
 
 }
 class PotaActorSheet extends HandlebarsApplicationMixin(ActorSheetV2){
- static DEFAULT_OPTIONS={classes:["pota","sheet","actor"],position:{width:760,height:740},form:{submitOnChange:true,closeOnSubmit:false},actions:{choosePortrait:PotaActorSheet.choosePortrait,chooseToken:PotaActorSheet.chooseToken,copyPortrait:PotaActorSheet.copyPortrait,configureToken:PotaActorSheet.configureToken,browseEquipment:PotaActorSheet.browseEquipment,roll:PotaActorSheet.roll,addItem:PotaActorSheet.addItem,editItem:PotaActorSheet.editItem,deleteItem:PotaActorSheet.deleteItem,resolveDamage:PotaActorSheet.resolveDamage,resolveMental:PotaActorSheet.resolveMental,attack:PotaActorSheet.attack,weaponDamage:PotaActorSheet.weaponDamage,reload:PotaActorSheet.reload,resist:PotaActorSheet.resist,advance:PotaActorSheet.advance,baseline:PotaActorSheet.baseline,reward:PotaActorSheet.reward,fleshWound:PotaActorSheet.fleshWound,activatePsi:PotaActorSheet.activatePsi,endPsi:PotaActorSheet.endPsi,learnPsi:PotaActorSheet.learnPsi,recoverMental:PotaActorSheet.recoverMental,vehicleRoll:PotaActorSheet.vehicleRoll,vehicleHit:PotaActorSheet.vehicleHit,vehicleRepair:PotaActorSheet.vehicleRepair,vehicleScale:PotaActorSheet.vehicleScale,generateEncounter:PotaActorSheet.generateEncounter,quickDefeat:PotaActorSheet.quickDefeat,addNatural:PotaActorSheet.addNatural,importLibrary:PotaActorSheet.importLibrary}};
+ static DEFAULT_OPTIONS={classes:["pota","sheet","actor"],position:{width:760,height:740},form:{submitOnChange:true,closeOnSubmit:false},actions:{importArchetypes:PotaActorSheet.importArchetypes,choosePortrait:PotaActorSheet.choosePortrait,chooseToken:PotaActorSheet.chooseToken,copyPortrait:PotaActorSheet.copyPortrait,configureToken:PotaActorSheet.configureToken,browseEquipment:PotaActorSheet.browseEquipment,roll:PotaActorSheet.roll,addItem:PotaActorSheet.addItem,editItem:PotaActorSheet.editItem,deleteItem:PotaActorSheet.deleteItem,resolveDamage:PotaActorSheet.resolveDamage,resolveMental:PotaActorSheet.resolveMental,attack:PotaActorSheet.attack,weaponDamage:PotaActorSheet.weaponDamage,reload:PotaActorSheet.reload,resist:PotaActorSheet.resist,advance:PotaActorSheet.advance,baseline:PotaActorSheet.baseline,reward:PotaActorSheet.reward,fleshWound:PotaActorSheet.fleshWound,activatePsi:PotaActorSheet.activatePsi,endPsi:PotaActorSheet.endPsi,learnPsi:PotaActorSheet.learnPsi,recoverMental:PotaActorSheet.recoverMental,vehicleRoll:PotaActorSheet.vehicleRoll,vehicleHit:PotaActorSheet.vehicleHit,vehicleRepair:PotaActorSheet.vehicleRepair,vehicleScale:PotaActorSheet.vehicleScale,generateEncounter:PotaActorSheet.generateEncounter,quickDefeat:PotaActorSheet.quickDefeat,addNatural:PotaActorSheet.addNatural,importLibrary:PotaActorSheet.importLibrary}};
  static PARTS={form:{template:"systems/pota-d6mv/templates/actor.hbs"}};
  async _prepareContext(options){
  const c=await super._prepareContext(options),a=this.document,s=a.system;
@@ -139,6 +140,14 @@ class PotaActorSheet extends HandlebarsApplicationMixin(ActorSheetV2){
  if(!i||!i.system.trackAmmo)return;
  const r=reload(i.system.loaded,i.system.capacity,i.system.reserve);
  if(await foundry.applications.api.DialogV2.confirm({window:{title:"Reload weapon"},content:`Reload to ${r.loaded} rounds? Manual action cost: ${i.system.reloadActions} Basic Actions.`}))await i.update({"system.loaded":r.loaded,"system.reserve":r.reserve});
+ }
+ static async importArchetypes(){
+ if(!game.user.isGM)return;
+ const records=characterRecords().filter(r=>!game.actors.some(a=>a.name===r.name&&a.type===r.type));
+ if(!records.length)return ui.notifications.info("Character library already imported.");
+ if(!await foundry.applications.api.DialogV2.confirm({window:{title:"Import Core Rulebook archetypes"},content:"Create "+records.length+" missing character templates and pregenerated actors? Existing actors will not be changed."}))return;
+ await Actor.createDocuments(records);
+ ui.notifications.info("Character library imported into Actors.");
  }
  static async importLibrary(){
  if(!game.user.isGM)return;
