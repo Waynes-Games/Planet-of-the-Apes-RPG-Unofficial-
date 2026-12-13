@@ -1,0 +1,1 @@
+import assert from "node:assert/strict";import {wildFormula,selectedDice,diceThemes} from "../scripts/dice.mjs";assert.equal(diceThemes.length,8);assert.equal(wildFormula(7,"pota-blue","pota-gold"),"1d6[pota-blue] + 1d6[pota-gold] + 1");assert.notEqual(selectedDice("pota-wild","pota-wild").wild,"pota-wild");assert.equal(selectedDice("invalid","invalid").standard,"pota-ivory");

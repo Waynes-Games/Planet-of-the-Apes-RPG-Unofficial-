@@ -1,6 +1,6 @@
 import {equipmentCatalog} from "./equipment-catalog.mjs";
 import {items as starterItems,characters as starterCharacters,missingRecords} from "./library.mjs";
-import {wildFormula,wildStatus,wildLabel,explosionEligible,registerDiceColors} from "./dice.mjs";
+import {wildFormula,wildStatus,wildLabel,explosionEligible,registerDiceColors,diceThemes,selectedDice} from "./dice.mjs";
 import {budgets,profiles,generateNPC,quickDefeat} from "./npc.mjs";
 import {vehicleDefenses,resistance,maneuverPool,pursuitPool,repairDN,hitLocations,componentPenalty,repairDifficulty} from "./vehicles.mjs";
 import {scalePools} from "./combat.mjs";
@@ -33,6 +33,8 @@ class Gear extends foundry.abstract.TypeDataModel {
 }
 const {HandlebarsApplicationMixin}=foundry.applications.api;
 const {ActorSheetV2,ItemSheetV2}=foundry.applications.sheets;
+function playerDice(){return selectedDice(game.settings.get(ID,"wildDiceColor"),game.settings.get(ID,"standardDiceColor"));}
+function playerWildFormula(p){const c=playerDice();return wildFormula(p,c.wild,c.standard);}
 function equippedArmor(actor){return actor.items.filter(i=>i.type==="armor"&&i.system.equipped).reduce((n,i)=>n+i.system.rating,0);}
 async function rollActor(actor,base,label,onRoll=null){
  const answer=await foundry.applications.api.DialogV2.prompt({
@@ -45,7 +47,7 @@ async function rollActor(actor,base,label,onRoll=null){
  if(![answer.dn,answer.mod,answer.actions,base].every(Number.isInteger)||answer.actions<1||answer.dn<0)return ui.notifications.warn("Invalid roll values.");
  if(answer.hero && !(actor.system.hp>0))return ui.notifications.warn("Insufficient Hero Points.");
  const p=pool(base,answer.mod+actionPenalty(answer.actions)/3,answer.hero);
- const roll=await new Roll(wildFormula(p)).evaluate();
+ const roll=await new Roll(playerWildFormula(p)).evaluate();
  const wild=roll.dice[0].results[0].result;
  if(onRoll)await onRoll();
  if(answer.hero)await actor.update({"system.hp":actor.system.hp-1});
@@ -56,7 +58,7 @@ async function rollActor(actor,base,label,onRoll=null){
  if(yes){
  let total=roll.total,last=6;
  while(last===6){
- const extra=await new Roll("1d6[pota-wild]").evaluate();
+ const extra=await new Roll("1d6["+playerDice().wild+"]").evaluate();
  last=extra.total;total+=last;
  await extra.toMessage({speaker:ChatMessage.getSpeaker({actor}),flavor:"Wild Die explosion · running total "+total});
  }
@@ -196,7 +198,7 @@ class PotaActorSheet extends HandlebarsApplicationMixin(ActorSheetV2){
  const dn=psiDN(v.dn,v.mind,v.rage,i.system.psiInherent,v.applyMind),totals=[];
  for(const k of required){
  const p=pool(a.system.psi[k],v.mod),n=Math.floor(p/3);
- const r=await new Roll(wildFormula(p)).evaluate();
+ const r=await new Roll(playerWildFormula(p)).evaluate();
  const wild=r.dice[0].results[0].result;totals.push(r.total);
  await r.toMessage({speaker:ChatMessage.getSpeaker({actor:a}),flavor:`${escapeHTML(i.name)} — ${k.toUpperCase()} · DN ${dn} · ${outcome(r.total,dn)} <span class="pota-wild">${wild===1?"Ω":wild}</span>${wild===1?" Complication / possible backlash (LG)":wild===6?" Advantage":""}`});
  }
@@ -298,6 +300,10 @@ class PotaItemSheet extends HandlebarsApplicationMixin(ItemSheetV2){
  async _prepareContext(options){return {...await super._prepareContext(options),item:this.document,system:this.document.system};}
 }
 Hooks.once("init",()=>{
+ const choices=Object.fromEntries(diceThemes.map(([id,label])=>[id,label]));
+ for(const [key,name,defaultValue] of [["wildDiceColor","Planet of the Apes: Wild Die color","pota-wild"],["standardDiceColor","Planet of the Apes: Standard dice color","pota-ivory"]]){
+ game.settings.register(ID,key,{name,hint:"Personal Dice So Nice color preset. Matching colors automatically use a contrasting Wild Die.",scope:"client",config:true,type:String,choices,default:defaultValue});
+ }
  game.settings.register(ID,"advancementMode",{name:"Skill advancement cost",scope:"world",config:true,type:String,choices:{standard:"Combined Attribute + Skill",rapid:"Rapid improvement",skillOnly:"Skill only"},default:"standard"});
 
  CONFIG.Actor.dataModels={character:Person,npc:Person,beast:Person,vehicle:Vehicle};
