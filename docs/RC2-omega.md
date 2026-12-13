@@ -1,0 +1,2 @@
+# Omega Wild Die
+Uses Dice So Nice DiceSystem and DicePreset APIs, with per-term appearance overrides. Numeric d6 results are unchanged. Optional dynamic import avoids requiring DSN for gameplay. Test with DSN enabled and disabled; verify Omega only on Wild Die, numeric one in totals, six Advantage, explosions and PSI, and two different player colors. Native DSN appearance settings may be overridden by the existing PotA client color preferences. API reference: https://riccisi.gitlab.io/foundryvtt-dice-so-nice/api/customization/ . Live verification required.

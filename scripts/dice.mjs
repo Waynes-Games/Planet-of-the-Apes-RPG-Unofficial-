@@ -20,3 +20,17 @@ export function selectedDice(wild,standard){
  if(w===s)w=s==="pota-wild"?"pota-ivory":"pota-wild";
  return {wild:w,standard:s};
 }
+
+export const OMEGA_SYSTEM="pota-omega";
+export const omegaLabels=["Ω","2","3","4","5","6"];
+export async function registerOmega(dice3d,DiceSystem){
+ dice3d.addSystem(new DiceSystem(OMEGA_SYSTEM,"Planet of the Apes — Omega","default","Planet of the Apes"));
+ dice3d.addDicePreset({type:"d6",labels:[...omegaLabels],system:OMEGA_SYSTEM,font:"Arial"},"d6");
+}
+export function applyOmegaAppearance(roll,colors,enabled=true){
+ const [wild,...normal]=roll.dice;
+ if(!wild)return roll;
+ wild.options.appearance={...wild.options.appearance,colorset:colors.wild,...(enabled?{system:OMEGA_SYSTEM}:{})};
+ for(const die of normal)die.options.appearance={...die.options.appearance,colorset:colors.standard,system:"standard"};
+ return roll;
+}
