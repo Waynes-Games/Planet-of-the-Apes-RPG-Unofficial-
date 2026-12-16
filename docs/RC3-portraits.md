@@ -1,2 +1,2 @@
-# Portrait gallery
-Planned original artwork: four WebP portraits per archetype, numbered 01-1.webp through 23-4.webp under assets/portraits. The actor gallery only displays available files. No artwork is bundled yet. Wizard integration and live validation remain pending.
+# RC3 portrait gallery
+Four planned WebP files per archetype (92 slots). Wizard now offers archetype-specific portraits before actor creation; existing actor sheets offer species-filtered selection. Cancel or missing artwork leaves default artwork unchanged. Prototype token assignment is optional. Artwork files are not yet bundled. Generated contact sheets are previews, not individual production assets. Live Foundry testing pending.

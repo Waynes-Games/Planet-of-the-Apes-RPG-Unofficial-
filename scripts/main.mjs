@@ -96,18 +96,24 @@ class PotaActorSheet extends HandlebarsApplicationMixin(ActorSheetV2){
  try{
  const currency=first.template?0:(await new Roll("1d6").evaluate()).total*100;
  const record=buildCharacter({...first,species:second.species,attributes:Object.fromEntries(Object.keys(ATTR).map(k=>[k,Number(second["attr_"+k])])),skills:Object.fromEntries(skillKeys.map(k=>[k,Number(second["skill_"+k])*3])),currency});
+ const artwork=await PotaActorSheet.selectGallery(record.system.species,first.template?.replace(/ — Template$/,"")||"");
+ if(artwork){record.img=artwork.src;if(artwork.token)record.prototypeToken={texture:{src:artwork.src}};}
  const actor=await Actor.create(record);actor?.sheet.render({force:true});
  }catch(e){ui.notifications.error(e.message);}
  }
- static async portraitGallery(){
- const actor=this.document;if(!actor.isOwner)return;
- const all=portraitOptions(actor.system.species);
- const options=all.length?all:portraitOptions();
- const available=(await Promise.all(options.map(async p=>{try{const r=await fetch(p.src,{method:"HEAD"});return r.ok?p:null;}catch{return null;}}))).filter(Boolean);
- if(!available.length)return ui.notifications.info("Portrait artwork is not installed yet. Use the custom portrait picker.");
+ static async selectGallery(species="",archetype=""){
+ const preferred=portraitOptions(species,archetype);
+ const options=preferred.length?preferred:portraitOptions(species);
+ const available=(await Promise.all(options.map(async p=>{try{const r=await fetch(p.src,{method:"HEAD"});return r.ok&&r.headers.get("content-type")?.startsWith("image/")?p:null;}catch{return null;}}))).filter(Boolean);
+ if(!available.length){ui.notifications.info("No bundled portraits available for this selection. Custom artwork remains available.");return null;}
  const content='<div class="pota-portrait-gallery">'+available.map(p=>'<label><input type="radio" name="portrait" value="'+escapeHTML(p.src)+'"><img src="'+escapeHTML(p.src)+'" alt="'+escapeHTML(p.label)+'"><span>'+escapeHTML(p.label)+'</span></label>').join("")+'</div><label><input type="checkbox" name="token" checked> Also use as prototype token</label>';
- const result=await foundry.applications.api.DialogV2.prompt({window:{title:"Character portrait gallery"},position:{width:700},content,ok:{callback:(e,b)=>({src:new FormData(b.form).get("portrait"),token:b.form.elements.token.checked})},rejectClose:false});
- if(result&&available.some(p=>p.src===result.src))await actor.update({img:result.src,...(result.token?{"prototypeToken.texture.src":result.src}:{})});
+ const result=await foundry.applications.api.DialogV2.prompt({window:{title:"Character portrait gallery"},position:{width:700},content,ok:{label:"Choose portrait",callback:(e,b)=>({src:new FormData(b.form).get("portrait"),token:b.form.elements.token.checked})},rejectClose:false});
+ return result&&available.some(p=>p.src===result.src)?result:null;
+ }
+ static async portraitGallery(){
+ const actor=this.document;if(!actor.isOwner||actor.type==="vehicle")return;
+ const result=await PotaActorSheet.selectGallery(actor.system.species);
+ if(result)await actor.update({img:result.src,...(result.token?{"prototypeToken.texture.src":result.src}:{})});
  }
  static async choosePortrait(){return PotaActorSheet.pickArtwork(this.document,false);}
  static async chooseToken(){return PotaActorSheet.pickArtwork(this.document,true);}
