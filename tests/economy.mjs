@@ -1,0 +1,1 @@
+import assert from "node:assert/strict";import {purchase,frailins} from "../scripts/economy.mjs";assert.equal(frailins(.29),29);assert.deepEqual(purchase(1,.25,3),{cost:.75,balance:.25});assert.deepEqual(purchase(1,.15,1,.5),{cost:.08,balance:.92});assert.throws(()=>purchase(1,2,1));assert.throws(()=>purchase(1,.1,-1));console.log("Economy tests passed");

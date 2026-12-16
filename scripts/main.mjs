@@ -1,3 +1,4 @@
+import {purchase,multipliers} from "./economy.mjs";
 import {portraitOptions} from "./portraits.mjs";
 import {buildCharacter,skillKeys} from "./creation.mjs";
 import {installWorldPacks} from "./compendiums.mjs";
@@ -26,14 +27,14 @@ class Person extends foundry.abstract.TypeDataModel {
  skills:new f.SchemaField(Object.fromEntries(Object.values(SKILLS).flat().map(s=>[key(s),num()]))),
  psi:new f.SchemaField({div:num(),man:num(),tra:num()}),
  hp:num(6),xp:num(),culture:str(),speechLevel:num(),originalAttributes:new f.SchemaField(Object.fromEntries(Object.keys(ATTR).map(k=>[k,num(0)]))),history:new f.ArrayField(new f.StringField()),species:str(),motive:str(),quirk:str(),notes:str(),category:str("foe"),defeated:new f.BooleanField({initial:false}),
- injury:str("healthy"),trauma:str("none"),currency:num()
+ injury:str("healthy"),trauma:str("none"),currency:new f.NumberField({initial:0,min:0,integer:false,step:.01,nullable:false})
  };}
 }
 class Vehicle extends foundry.abstract.TypeDataModel {
  static defineSchema(){return {frame:num(12),armor:num(),maneuver:num(6),speed:num(6),scale:str("vehicle"),damageLevel:str("none"),driveDamage:num(),controlDamage:num(),armorDamage:num(),frameDamage:num(),weaponDisabled:new f.BooleanField({initial:false}),crewNotes:str(),cargo:str(),supply:str(),crew:num(),passengers:num(),notes:str()};}
 }
 class Gear extends foundry.abstract.TypeDataModel {
- static defineSchema(){return {quantity:num(1),equipped:new f.BooleanField({initial:false}),rating:num(),damage:num(),attackSkill:str("Melee"),damageMode:str("fixed"),price:num(),capacity:num(),loaded:num(),reserve:num(),trackAmmo:new f.BooleanField({initial:false}),reloadActions:num(1),rangeNotes:str(),properties:str(),psiRequired:str("div"),psiBaseDN:num(10),psiInherent:new f.BooleanField({initial:true}),psiMaintainable:new f.BooleanField({initial:false}),psiActive:new f.BooleanField({initial:false}),notes:str()};}
+ static defineSchema(){return {quantity:num(1),equipped:new f.BooleanField({initial:false}),rating:num(),damage:num(),attackSkill:str("Melee"),damageMode:str("fixed"),price:new f.NumberField({initial:0,min:0,integer:false,step:.01,nullable:false}),availabilityDN:num(),purchasable:new f.BooleanField({initial:false}),capacity:num(),loaded:num(),reserve:num(),trackAmmo:new f.BooleanField({initial:false}),reloadActions:num(1),rangeNotes:str(),properties:str(),psiRequired:str("div"),psiBaseDN:num(10),psiInherent:new f.BooleanField({initial:true}),psiMaintainable:new f.BooleanField({initial:false}),psiActive:new f.BooleanField({initial:false}),notes:str()};}
 }
 const {HandlebarsApplicationMixin}=foundry.applications.api;
 const {ActorSheetV2,ItemSheetV2}=foundry.applications.sheets;
@@ -75,7 +76,7 @@ async function rollActor(actor,base,label,onRoll=null){
 
 }
 class PotaActorSheet extends HandlebarsApplicationMixin(ActorSheetV2){
- static DEFAULT_OPTIONS={classes:["pota","sheet","actor"],position:{width:760,height:740},form:{submitOnChange:true,closeOnSubmit:false},actions:{psiResistance:PotaActorSheet.psiResistance,advancePsi:PotaActorSheet.advancePsi,advanceSpeech:PotaActorSheet.advanceSpeech,maintainPsi:PotaActorSheet.maintainPsi,purchaseAbility:PotaActorSheet.purchaseAbility,addMemento:PotaActorSheet.addMemento,portraitGallery:PotaActorSheet.portraitGallery,createCharacter:PotaActorSheet.createCharacter,installCompendiums:PotaActorSheet.installCompendiums,importArchetypes:PotaActorSheet.importArchetypes,choosePortrait:PotaActorSheet.choosePortrait,chooseToken:PotaActorSheet.chooseToken,copyPortrait:PotaActorSheet.copyPortrait,configureToken:PotaActorSheet.configureToken,browseEquipment:PotaActorSheet.browseEquipment,roll:PotaActorSheet.roll,addItem:PotaActorSheet.addItem,editItem:PotaActorSheet.editItem,deleteItem:PotaActorSheet.deleteItem,resolveDamage:PotaActorSheet.resolveDamage,resolveMental:PotaActorSheet.resolveMental,attack:PotaActorSheet.attack,weaponDamage:PotaActorSheet.weaponDamage,reload:PotaActorSheet.reload,resist:PotaActorSheet.resist,advance:PotaActorSheet.advance,baseline:PotaActorSheet.baseline,reward:PotaActorSheet.reward,fleshWound:PotaActorSheet.fleshWound,activatePsi:PotaActorSheet.activatePsi,endPsi:PotaActorSheet.endPsi,learnPsi:PotaActorSheet.learnPsi,recoverMental:PotaActorSheet.recoverMental,vehicleRoll:PotaActorSheet.vehicleRoll,vehicleHit:PotaActorSheet.vehicleHit,vehicleRepair:PotaActorSheet.vehicleRepair,vehicleScale:PotaActorSheet.vehicleScale,generateEncounter:PotaActorSheet.generateEncounter,quickDefeat:PotaActorSheet.quickDefeat,addNatural:PotaActorSheet.addNatural,importLibrary:PotaActorSheet.importLibrary}};
+ static DEFAULT_OPTIONS={classes:["pota","sheet","actor"],position:{width:760,height:740},form:{submitOnChange:true,closeOnSubmit:false},actions:{marketplace:PotaActorSheet.marketplace,psiResistance:PotaActorSheet.psiResistance,advancePsi:PotaActorSheet.advancePsi,advanceSpeech:PotaActorSheet.advanceSpeech,maintainPsi:PotaActorSheet.maintainPsi,purchaseAbility:PotaActorSheet.purchaseAbility,addMemento:PotaActorSheet.addMemento,portraitGallery:PotaActorSheet.portraitGallery,createCharacter:PotaActorSheet.createCharacter,installCompendiums:PotaActorSheet.installCompendiums,importArchetypes:PotaActorSheet.importArchetypes,choosePortrait:PotaActorSheet.choosePortrait,chooseToken:PotaActorSheet.chooseToken,copyPortrait:PotaActorSheet.copyPortrait,configureToken:PotaActorSheet.configureToken,browseEquipment:PotaActorSheet.browseEquipment,roll:PotaActorSheet.roll,addItem:PotaActorSheet.addItem,editItem:PotaActorSheet.editItem,deleteItem:PotaActorSheet.deleteItem,resolveDamage:PotaActorSheet.resolveDamage,resolveMental:PotaActorSheet.resolveMental,attack:PotaActorSheet.attack,weaponDamage:PotaActorSheet.weaponDamage,reload:PotaActorSheet.reload,resist:PotaActorSheet.resist,advance:PotaActorSheet.advance,baseline:PotaActorSheet.baseline,reward:PotaActorSheet.reward,fleshWound:PotaActorSheet.fleshWound,activatePsi:PotaActorSheet.activatePsi,endPsi:PotaActorSheet.endPsi,learnPsi:PotaActorSheet.learnPsi,recoverMental:PotaActorSheet.recoverMental,vehicleRoll:PotaActorSheet.vehicleRoll,vehicleHit:PotaActorSheet.vehicleHit,vehicleRepair:PotaActorSheet.vehicleRepair,vehicleScale:PotaActorSheet.vehicleScale,generateEncounter:PotaActorSheet.generateEncounter,quickDefeat:PotaActorSheet.quickDefeat,addNatural:PotaActorSheet.addNatural,importLibrary:PotaActorSheet.importLibrary}};
  static PARTS={form:{template:"systems/pota-d6mv/templates/actor.hbs"}};
  async _prepareContext(options){
  const c=await super._prepareContext(options),a=this.document,s=a.system;
@@ -135,6 +136,24 @@ class PotaActorSheet extends HandlebarsApplicationMixin(ActorSheetV2){
  const sheet=actor.prototypeToken.sheet;
  if(sheet)return sheet.render({force:true});
  ui.notifications.warn("Use the Actor directory's prototype token configuration.");
+ }
+ static async marketplace(){
+ const a=this.document;if(!a.isOwner||a.type==="vehicle")return;
+ const entries=equipmentCatalog.filter(i=>i.system.purchasable&&i.system.availabilityDN>0);
+ const v=await foundry.applications.api.DialogV2.prompt({window:{title:"Marketplace"},content:'<label>Goods<select name="entry">'+entries.map((i,n)=>'<option value="'+n+'">'+escapeHTML(i.name)+' — '+i.system.price+' Ģ (DN'+i.system.availabilityDN+')</option>').join("")+'</select></label><label>Quantity<input name="qty" type="number" min="1" max="999" value="1"></label><label>Market<select name="market"><option value="0">Listed price</option>'+Object.entries(multipliers).map(([dn,x])=>'<option value="'+dn+'">DN'+dn+' ×'+x+'</option>').join("")+'</select></label><label>Illegal acquisition<input type="checkbox" name="illegal"></label>',ok:{callback:(e,b)=>({index:Number(b.form.elements.entry.value),qty:Number(b.form.elements.qty.value),market:Number(b.form.elements.market.value),illegal:b.form.elements.illegal.checked})},rejectClose:false});
+ if(!v)return;const item=entries[v.index];if(!item)return;
+ try{const dn=v.market||item.system.availabilityDN,mult=v.market?multipliers[v.market]:1;
+ const plan=purchase(a.system.currency,item.system.price,v.qty,mult);
+ if(!await foundry.applications.api.DialogV2.confirm({window:{title:"Confirm acquisition"},content:"Lawgiver confirms market conditions. Attempt to buy "+escapeHTML(item.name)+" for "+plan.cost+" gridgens?"}))return;
+ const s=a.system,base=v.illegal?s.attributes.per+s.skills.streetwise:s.attributes.wil+s.skills.bargain;
+ const roll=decorateWild(await new Roll(playerWildFormula(Math.max(3,base))).evaluate());await roll.toMessage({speaker:ChatMessage.getSpeaker({actor:a}),flavor:"Availability DN"+dn});
+ if(roll.total<=dn){ui.notifications.warn("Availability not confirmed; Lawgiver adjudicates ties or Wild Die effects.");return;}
+ const next=purchase(a.system.currency,item.system.price,v.qty,mult);
+ const record=foundry.utils.deepClone(item);record.system.quantity=v.qty;
+ const [created]=await a.createEmbeddedDocuments("Item",[record]);
+ try{await a.update({"system.currency":next.balance});}catch(e){if(created)await a.deleteEmbeddedDocuments("Item",[created.id]);throw e;}
+ ui.notifications.info("Purchased "+item.name+" for "+next.cost+" gridgens.");
+ }catch(e){ui.notifications.warn(e.message);}
  }
  static async browseEquipment(){
  const actor=this.document;
