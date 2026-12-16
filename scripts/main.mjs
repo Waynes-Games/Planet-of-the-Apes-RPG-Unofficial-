@@ -1,3 +1,4 @@
+import {buildCharacter,skillKeys} from "./creation.mjs";
 import {installWorldPacks} from "./compendiums.mjs";
 import {characterRecords} from "./archetypes.mjs";
 import {equipmentCatalog} from "./equipment-catalog.mjs";
@@ -73,13 +74,29 @@ async function rollActor(actor,base,label,onRoll=null){
 
 }
 class PotaActorSheet extends HandlebarsApplicationMixin(ActorSheetV2){
- static DEFAULT_OPTIONS={classes:["pota","sheet","actor"],position:{width:760,height:740},form:{submitOnChange:true,closeOnSubmit:false},actions:{installCompendiums:PotaActorSheet.installCompendiums,importArchetypes:PotaActorSheet.importArchetypes,choosePortrait:PotaActorSheet.choosePortrait,chooseToken:PotaActorSheet.chooseToken,copyPortrait:PotaActorSheet.copyPortrait,configureToken:PotaActorSheet.configureToken,browseEquipment:PotaActorSheet.browseEquipment,roll:PotaActorSheet.roll,addItem:PotaActorSheet.addItem,editItem:PotaActorSheet.editItem,deleteItem:PotaActorSheet.deleteItem,resolveDamage:PotaActorSheet.resolveDamage,resolveMental:PotaActorSheet.resolveMental,attack:PotaActorSheet.attack,weaponDamage:PotaActorSheet.weaponDamage,reload:PotaActorSheet.reload,resist:PotaActorSheet.resist,advance:PotaActorSheet.advance,baseline:PotaActorSheet.baseline,reward:PotaActorSheet.reward,fleshWound:PotaActorSheet.fleshWound,activatePsi:PotaActorSheet.activatePsi,endPsi:PotaActorSheet.endPsi,learnPsi:PotaActorSheet.learnPsi,recoverMental:PotaActorSheet.recoverMental,vehicleRoll:PotaActorSheet.vehicleRoll,vehicleHit:PotaActorSheet.vehicleHit,vehicleRepair:PotaActorSheet.vehicleRepair,vehicleScale:PotaActorSheet.vehicleScale,generateEncounter:PotaActorSheet.generateEncounter,quickDefeat:PotaActorSheet.quickDefeat,addNatural:PotaActorSheet.addNatural,importLibrary:PotaActorSheet.importLibrary}};
+ static DEFAULT_OPTIONS={classes:["pota","sheet","actor"],position:{width:760,height:740},form:{submitOnChange:true,closeOnSubmit:false},actions:{createCharacter:PotaActorSheet.createCharacter,installCompendiums:PotaActorSheet.installCompendiums,importArchetypes:PotaActorSheet.importArchetypes,choosePortrait:PotaActorSheet.choosePortrait,chooseToken:PotaActorSheet.chooseToken,copyPortrait:PotaActorSheet.copyPortrait,configureToken:PotaActorSheet.configureToken,browseEquipment:PotaActorSheet.browseEquipment,roll:PotaActorSheet.roll,addItem:PotaActorSheet.addItem,editItem:PotaActorSheet.editItem,deleteItem:PotaActorSheet.deleteItem,resolveDamage:PotaActorSheet.resolveDamage,resolveMental:PotaActorSheet.resolveMental,attack:PotaActorSheet.attack,weaponDamage:PotaActorSheet.weaponDamage,reload:PotaActorSheet.reload,resist:PotaActorSheet.resist,advance:PotaActorSheet.advance,baseline:PotaActorSheet.baseline,reward:PotaActorSheet.reward,fleshWound:PotaActorSheet.fleshWound,activatePsi:PotaActorSheet.activatePsi,endPsi:PotaActorSheet.endPsi,learnPsi:PotaActorSheet.learnPsi,recoverMental:PotaActorSheet.recoverMental,vehicleRoll:PotaActorSheet.vehicleRoll,vehicleHit:PotaActorSheet.vehicleHit,vehicleRepair:PotaActorSheet.vehicleRepair,vehicleScale:PotaActorSheet.vehicleScale,generateEncounter:PotaActorSheet.generateEncounter,quickDefeat:PotaActorSheet.quickDefeat,addNatural:PotaActorSheet.addNatural,importLibrary:PotaActorSheet.importLibrary}};
  static PARTS={form:{template:"systems/pota-d6mv/templates/actor.hbs"}};
  async _prepareContext(options){
  const c=await super._prepareContext(options),a=this.document,s=a.system;
  const vehicle=a.type==="vehicle";
  const armor=a.items.filter(i=>i.type==="armor"&&i.system.equipped).reduce((n,i)=>n+i.system.rating,0);
  return {...c,actor:a,system:s,vehicle,vehicleDefense:vehicle?vehicleDefenses(Math.max(0,s.frame-s.frameDamage),Math.max(0,s.maneuver-s.controlDamage),s.scale):{},items:a.items.map(i=>({id:i.id,name:i.name,type:i.type,quantity:i.system.quantity,equipped:i.system.equipped,psiPower:!vehicle&&i.type==="psiPower",psiActive:i.system.psiActive,weapon:!vehicle&&i.type==="weapon",trackAmmo:i.system.trackAmmo,loaded:i.system.loaded,capacity:i.system.capacity,reserve:i.system.reserve})),armor:fmt(armor),armorOver:!vehicle&&armor>s.attributes.str,armorPenalty:armorPenalty(armor),defenses:vehicle?{}:defenses(s.attributes),groups:vehicle?[]:Object.entries(ATTR).map(([k,label])=>({k,label,value:s.attributes[k],rollPool:s.attributes[k]+armorModifier(k,"",armor),code:fmt(s.attributes[k]),skills:SKILLS[k].map(n=>({name:n,key:key(n),value:s.skills[key(n)],sum:s.attributes[k]+s.skills[key(n)]+armorModifier(k,key(n),armor),code:fmt(s.attributes[k]+s.skills[key(n)])}))}))};
+ }
+ static async createCharacter(){
+ if(!Actor.canUserCreate(game.user))return ui.notifications.warn("Actor creation permission required.");
+ const templates=characterRecords().filter(r=>r.name.endsWith(" — Template"));
+ const options=templates.map(r=>'<option value="'+escapeHTML(r.name)+'">'+escapeHTML(r.name)+'</option>').join("");
+ const first=await foundry.applications.api.DialogV2.prompt({window:{title:"Character creation — 1 of 2"},content:'<label>Name <input name="name" required></label><label>Archetype <select name="template">'+options+'<option value="">Custom (Lawgiver approval)</option></select></label><label>Motive <input name="motive" required></label><label>Quirk (optional) <input name="quirk"></label><label>Background <textarea name="background"></textarea></label>',ok:{callback:(e,b)=>Object.fromEntries(new FormData(b.form))},rejectClose:false});
+ if(!first)return;
+ const attrs=first.template?"":Object.entries(ATTR).map(([k,v])=>'<label>'+v+' (pips) <input type="number" name="attr_'+k+'" min="3" max="15" value="9"></label>').join("")+'<label>Species <input name="species" value="Human"></label>';
+ const skills=Object.entries(SKILLS).map(([k,names])=>'<fieldset><legend>'+ATTR[k]+'</legend>'+names.map(n=>'<label>'+n+' <input type="number" name="skill_'+key(n)+'" min="0" max="2" value="0"></label>').join("")+'</fieldset>').join("");
+ const second=await foundry.applications.api.DialogV2.prompt({window:{title:"Character creation — 2 of 2"},position:{width:650},content:'<p>Allocate 7 whole skill dice, maximum 2 per skill. Custom attributes total 54 pips.</p>'+attrs+skills,ok:{callback:(e,b)=>Object.fromEntries(new FormData(b.form))},rejectClose:false});
+ if(!second)return;
+ try{
+ const currency=first.template?0:(await new Roll("1d6").evaluate()).total*100;
+ const record=buildCharacter({...first,species:second.species,attributes:Object.fromEntries(Object.keys(ATTR).map(k=>[k,Number(second["attr_"+k])])),skills:Object.fromEntries(skillKeys.map(k=>[k,Number(second["skill_"+k])*3])),currency});
+ const actor=await Actor.create(record);actor?.sheet.render({force:true});
+ }catch(e){ui.notifications.error(e.message);}
  }
  static async choosePortrait(){return PotaActorSheet.pickArtwork(this.document,false);}
  static async chooseToken(){return PotaActorSheet.pickArtwork(this.document,true);}

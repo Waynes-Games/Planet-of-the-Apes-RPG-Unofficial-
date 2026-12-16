@@ -2,7 +2,7 @@
   "id": "pota-d6mv",
   "title": "Planet of the Apes RPG — D6MV (Unofficial)",
   "description": "Standalone experimental D6MV system.",
-  "version": "1.0.0-rc.2",
+  "version": "1.0.0-rc.3",
   "compatibility": {
     "minimum": "14"
   },
