@@ -1,0 +1,1 @@
+import assert from "node:assert/strict";import {purchasedUnits,purchase} from "../scripts/economy.mjs";assert.equal(purchasedUnits(2,20),40);assert.deepEqual(purchase(1,.05,2),{cost:.1,balance:.9});assert.throws(()=>purchasedUnits(0,20));

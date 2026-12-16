@@ -1,0 +1,2 @@
+# RC3 release testing
+Use a backed-up duplicate world on Foundry v14. Test actor creation, portraits, compendium import, marketplace success/failure/cancel, fractional balances, ammo package quantities, PSI, advancement and RC2 migration. Marketplace lock is client-local only; use one purchasing client per actor. Existing compendium entries are not overwritten. Portrait assets are not bundled yet. Weapon special effects and ammunition transfer to weapon reserves remain manual. Grenades and special weapons require further source review. Do not publish until live checks pass.

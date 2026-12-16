@@ -1,4 +1,4 @@
-import {purchase,multipliers} from "./economy.mjs";
+import {purchase,multipliers,purchasedUnits} from "./economy.mjs";
 import {portraitOptions} from "./portraits.mjs";
 import {buildCharacter,skillKeys} from "./creation.mjs";
 import {installWorldPacks} from "./compendiums.mjs";
@@ -34,7 +34,7 @@ class Vehicle extends foundry.abstract.TypeDataModel {
  static defineSchema(){return {frame:num(12),armor:num(),maneuver:num(6),speed:num(6),scale:str("vehicle"),damageLevel:str("none"),driveDamage:num(),controlDamage:num(),armorDamage:num(),frameDamage:num(),weaponDisabled:new f.BooleanField({initial:false}),crewNotes:str(),cargo:str(),supply:str(),crew:num(),passengers:num(),notes:str()};}
 }
 class Gear extends foundry.abstract.TypeDataModel {
- static defineSchema(){return {quantity:num(1),equipped:new f.BooleanField({initial:false}),rating:num(),damage:num(),attackSkill:str("Melee"),damageMode:str("fixed"),price:new f.NumberField({initial:0,min:0,integer:false,step:.01,nullable:false}),availabilityDN:num(),purchasable:new f.BooleanField({initial:false}),capacity:num(),loaded:num(),reserve:num(),trackAmmo:new f.BooleanField({initial:false}),reloadActions:num(1),rangeNotes:str(),properties:str(),psiRequired:str("div"),psiBaseDN:num(10),psiInherent:new f.BooleanField({initial:true}),psiMaintainable:new f.BooleanField({initial:false}),psiActive:new f.BooleanField({initial:false}),notes:str()};}
+ static defineSchema(){return {quantity:num(1),equipped:new f.BooleanField({initial:false}),rating:num(),damage:num(),attackSkill:str("Melee"),damageMode:str("fixed"),price:new f.NumberField({initial:0,min:0,integer:false,step:.01,nullable:false}),availabilityDN:num(),unitsPerPurchase:num(1),purchasable:new f.BooleanField({initial:false}),capacity:num(),loaded:num(),reserve:num(),trackAmmo:new f.BooleanField({initial:false}),reloadActions:num(1),rangeNotes:str(),properties:str(),psiRequired:str("div"),psiBaseDN:num(10),psiInherent:new f.BooleanField({initial:true}),psiMaintainable:new f.BooleanField({initial:false}),psiActive:new f.BooleanField({initial:false}),notes:str()};}
 }
 const {HandlebarsApplicationMixin}=foundry.applications.api;
 const {ActorSheetV2,ItemSheetV2}=foundry.applications.sheets;
@@ -137,19 +137,24 @@ class PotaActorSheet extends HandlebarsApplicationMixin(ActorSheetV2){
  if(sheet)return sheet.render({force:true});
  ui.notifications.warn("Use the Actor directory's prototype token configuration.");
  }
+ static marketLocks=new Set();
  static async marketplace(){
+ const id=this.document.uuid;if(PotaActorSheet.marketLocks.has(id))return;
+ PotaActorSheet.marketLocks.add(id);try{await PotaActorSheet.runMarketplace.call(this);}finally{PotaActorSheet.marketLocks.delete(id);}
+ }
+ static async runMarketplace(){
  const a=this.document;if(!a.isOwner||a.type==="vehicle")return;
  const entries=equipmentCatalog.filter(i=>i.system.purchasable&&i.system.availabilityDN>0);
- const v=await foundry.applications.api.DialogV2.prompt({window:{title:"Marketplace"},content:'<label>Goods<select name="entry">'+entries.map((i,n)=>'<option value="'+n+'">'+escapeHTML(i.name)+' — '+i.system.price+' Ģ (DN'+i.system.availabilityDN+')</option>').join("")+'</select></label><label>Quantity<input name="qty" type="number" min="1" max="999" value="1"></label><label>Market<select name="market"><option value="0">Listed price</option>'+Object.entries(multipliers).map(([dn,x])=>'<option value="'+dn+'">DN'+dn+' ×'+x+'</option>').join("")+'</select></label><label>Illegal acquisition<input type="checkbox" name="illegal"></label>',ok:{callback:(e,b)=>({index:Number(b.form.elements.entry.value),qty:Number(b.form.elements.qty.value),market:Number(b.form.elements.market.value),illegal:b.form.elements.illegal.checked})},rejectClose:false});
+ const v=await foundry.applications.api.DialogV2.prompt({window:{title:"Marketplace"},modal:true,content:'<label>Goods<select name="entry">'+entries.map((i,n)=>'<option value="'+n+'">'+escapeHTML(i.name)+' — '+i.system.price+' Ģ (DN'+i.system.availabilityDN+')</option>').join("")+'</select></label><label>Quantity<input name="qty" type="number" min="1" max="999" value="1"></label><label>Market<select name="market"><option value="0">Listed price</option>'+Object.entries(multipliers).map(([dn,x])=>'<option value="'+dn+'">DN'+dn+' ×'+x+'</option>').join("")+'</select></label><label>Illegal acquisition<input type="checkbox" name="illegal"></label>',ok:{callback:(e,b)=>({index:Number(b.form.elements.entry.value),qty:Number(b.form.elements.qty.value),market:Number(b.form.elements.market.value),illegal:b.form.elements.illegal.checked})},rejectClose:false});
  if(!v)return;const item=entries[v.index];if(!item)return;
  try{const dn=v.market||item.system.availabilityDN,mult=v.market?multipliers[v.market]:1;
  const plan=purchase(a.system.currency,item.system.price,v.qty,mult);
- if(!await foundry.applications.api.DialogV2.confirm({window:{title:"Confirm acquisition"},content:"Lawgiver confirms market conditions. Attempt to buy "+escapeHTML(item.name)+" for "+plan.cost+" gridgens?"}))return;
+ if(!await foundry.applications.api.DialogV2.confirm({window:{title:"Confirm acquisition"},content:"Confirm market conditions with your Lawgiver before proceeding. Attempt to buy "+escapeHTML(item.name)+" for "+plan.cost+" gridgens?"}))return;
  const s=a.system,base=v.illegal?s.attributes.per+s.skills.streetwise:s.attributes.wil+s.skills.bargain;
  const roll=decorateWild(await new Roll(playerWildFormula(Math.max(3,base))).evaluate());await roll.toMessage({speaker:ChatMessage.getSpeaker({actor:a}),flavor:"Availability DN"+dn});
  if(roll.total<=dn){ui.notifications.warn("Availability not confirmed; Lawgiver adjudicates ties or Wild Die effects.");return;}
  const next=purchase(a.system.currency,item.system.price,v.qty,mult);
- const record=foundry.utils.deepClone(item);record.system.quantity=v.qty;
+ const record=foundry.utils.deepClone(item);record.system.quantity=purchasedUnits(v.qty,item.system.unitsPerPurchase??1);
  const [created]=await a.createEmbeddedDocuments("Item",[record]);
  try{await a.update({"system.currency":next.balance});}catch(e){if(created)await a.deleteEmbeddedDocuments("Item",[created.id]);throw e;}
  ui.notifications.info("Purchased "+item.name+" for "+next.cost+" gridgens.");
