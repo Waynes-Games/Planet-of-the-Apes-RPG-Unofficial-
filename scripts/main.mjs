@@ -9,7 +9,7 @@ import {budgets,profiles,generateNPC,quickDefeat} from "./npc.mjs";
 import {vehicleDefenses,resistance,maneuverPool,pursuitPool,repairDN,hitLocations,componentPenalty,repairDifficulty} from "./vehicles.mjs";
 import {scalePools} from "./combat.mjs";
 import {PSI,psiDN,requiredSkills,canActivate,combined,recovery} from "./psi.mjs";
-import {skillCost,attributeCost,canImprove,spend,abilityCost} from "./advancement.mjs";
+import {skillCost,attributeCost,canImprove,spend,abilityCost,planAbilityPurchase} from "./advancement.mjs";
 import {armorModifier,weaponDamage,consumeAmmo,reload} from "./armory.mjs";
 import {actionPenalty,physicalDamage,escalate,mentalDamage,vehicleDamage} from "./combat.mjs";
 import {ATTR,SKILLS} from "./config.mjs";
@@ -75,7 +75,7 @@ async function rollActor(actor,base,label,onRoll=null){
 
 }
 class PotaActorSheet extends HandlebarsApplicationMixin(ActorSheetV2){
- static DEFAULT_OPTIONS={classes:["pota","sheet","actor"],position:{width:760,height:740},form:{submitOnChange:true,closeOnSubmit:false},actions:{portraitGallery:PotaActorSheet.portraitGallery,createCharacter:PotaActorSheet.createCharacter,installCompendiums:PotaActorSheet.installCompendiums,importArchetypes:PotaActorSheet.importArchetypes,choosePortrait:PotaActorSheet.choosePortrait,chooseToken:PotaActorSheet.chooseToken,copyPortrait:PotaActorSheet.copyPortrait,configureToken:PotaActorSheet.configureToken,browseEquipment:PotaActorSheet.browseEquipment,roll:PotaActorSheet.roll,addItem:PotaActorSheet.addItem,editItem:PotaActorSheet.editItem,deleteItem:PotaActorSheet.deleteItem,resolveDamage:PotaActorSheet.resolveDamage,resolveMental:PotaActorSheet.resolveMental,attack:PotaActorSheet.attack,weaponDamage:PotaActorSheet.weaponDamage,reload:PotaActorSheet.reload,resist:PotaActorSheet.resist,advance:PotaActorSheet.advance,baseline:PotaActorSheet.baseline,reward:PotaActorSheet.reward,fleshWound:PotaActorSheet.fleshWound,activatePsi:PotaActorSheet.activatePsi,endPsi:PotaActorSheet.endPsi,learnPsi:PotaActorSheet.learnPsi,recoverMental:PotaActorSheet.recoverMental,vehicleRoll:PotaActorSheet.vehicleRoll,vehicleHit:PotaActorSheet.vehicleHit,vehicleRepair:PotaActorSheet.vehicleRepair,vehicleScale:PotaActorSheet.vehicleScale,generateEncounter:PotaActorSheet.generateEncounter,quickDefeat:PotaActorSheet.quickDefeat,addNatural:PotaActorSheet.addNatural,importLibrary:PotaActorSheet.importLibrary}};
+ static DEFAULT_OPTIONS={classes:["pota","sheet","actor"],position:{width:760,height:740},form:{submitOnChange:true,closeOnSubmit:false},actions:{purchaseAbility:PotaActorSheet.purchaseAbility,addMemento:PotaActorSheet.addMemento,portraitGallery:PotaActorSheet.portraitGallery,createCharacter:PotaActorSheet.createCharacter,installCompendiums:PotaActorSheet.installCompendiums,importArchetypes:PotaActorSheet.importArchetypes,choosePortrait:PotaActorSheet.choosePortrait,chooseToken:PotaActorSheet.chooseToken,copyPortrait:PotaActorSheet.copyPortrait,configureToken:PotaActorSheet.configureToken,browseEquipment:PotaActorSheet.browseEquipment,roll:PotaActorSheet.roll,addItem:PotaActorSheet.addItem,editItem:PotaActorSheet.editItem,deleteItem:PotaActorSheet.deleteItem,resolveDamage:PotaActorSheet.resolveDamage,resolveMental:PotaActorSheet.resolveMental,attack:PotaActorSheet.attack,weaponDamage:PotaActorSheet.weaponDamage,reload:PotaActorSheet.reload,resist:PotaActorSheet.resist,advance:PotaActorSheet.advance,baseline:PotaActorSheet.baseline,reward:PotaActorSheet.reward,fleshWound:PotaActorSheet.fleshWound,activatePsi:PotaActorSheet.activatePsi,endPsi:PotaActorSheet.endPsi,learnPsi:PotaActorSheet.learnPsi,recoverMental:PotaActorSheet.recoverMental,vehicleRoll:PotaActorSheet.vehicleRoll,vehicleHit:PotaActorSheet.vehicleHit,vehicleRepair:PotaActorSheet.vehicleRepair,vehicleScale:PotaActorSheet.vehicleScale,generateEncounter:PotaActorSheet.generateEncounter,quickDefeat:PotaActorSheet.quickDefeat,addNatural:PotaActorSheet.addNatural,importLibrary:PotaActorSheet.importLibrary}};
  static PARTS={form:{template:"systems/pota-d6mv/templates/actor.hbs"}};
  async _prepareContext(options){
  const c=await super._prepareContext(options),a=this.document,s=a.system;
@@ -322,6 +322,24 @@ class PotaActorSheet extends HandlebarsApplicationMixin(ActorSheetV2){
  if(!await foundry.applications.api.DialogV2.confirm({window:{title:"Confirm advancement"},content:`Spend ${cost} XP for +1 pip?`}))return;
  if(foundry.utils.getProperty(a,path)!==current||a.system.xp<cost)return ui.notifications.warn("Record changed; retry.");
  await a.update({[path]:current+1,"system.xp":spend(a.system.xp,cost),"system.history":[...a.system.history,`${path}: ${fmt(current)} to ${fmt(current+1)} (${cost} XP)`]});
+ }
+ static async purchaseAbility(){
+ const a=this.document;if(!game.user.isGM||a.type==="vehicle")return;
+ const names=()=>a.items.filter(i=>i.type==="ability").map(i=>i.name);
+ const v=await foundry.applications.api.DialogV2.prompt({window:{title:"Purchase Remarkable Ability"},content:'<p>Next ability: '+abilityCost(names().length)+' XP. Lawgiver verifies prerequisites and effects.</p><label>Name<input name="name" required></label><label>Notes<textarea name="notes"></textarea></label>',ok:{callback:(e,b)=>Object.fromEntries(new FormData(b.form))},rejectClose:false});
+ if(!v)return;
+ try{const plan=planAbilityPurchase(names(),v.name,a.system.xp);
+ if(!await foundry.applications.api.DialogV2.confirm({window:{title:"Confirm purchase"},content:"Spend "+plan.cost+" XP for "+escapeHTML(plan.name)+"?"}))return;
+ const current=planAbilityPurchase(names(),v.name,a.system.xp);if(current.cost!==plan.cost)throw Error("Ability count changed; retry.");
+ const [item]=await a.createEmbeddedDocuments("Item",[{name:current.name,type:"ability",system:{notes:v.notes}}]);
+ try{await a.update({"system.xp":current.xp,"system.history":[...a.system.history,"Purchased "+current.name+" ("+current.cost+" XP)"]});}catch(e){if(item)await a.deleteEmbeddedDocuments("Item",[item.id]);throw e;}
+ }catch(e){ui.notifications.error(e.message);}
+ }
+ static async addMemento(){
+ const a=this.document;if(!a.isOwner||a.type==="vehicle")return;
+ const v=await foundry.applications.api.DialogV2.prompt({window:{title:"Personal memento"},content:'<label>Name<input name="name" required></label><label>Significance<textarea name="notes"></textarea></label>',ok:{callback:(e,b)=>Object.fromEntries(new FormData(b.form))},rejectClose:false});
+ if(!v?.name?.trim())return;
+ await a.createEmbeddedDocuments("Item",[{name:v.name.trim(),type:"memento",system:{notes:v.notes}}]);
  }
  static async reward(){
  const a=this.document;if(a.type==="vehicle"||!game.user.isGM)return;
