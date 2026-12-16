@@ -16,3 +16,6 @@ export const speechLevels=["Mute","Babble","Sound Mimicry","Full Ability of Spee
 export function speechUpgrade(level,xp){const cost=[10,15,20][level];if(!cost||xp<cost)throw Error("Speech complete or insufficient XP");return {level:level+1,cost,xp:xp-cost};}
 export function psiUpgrade(value,xp){if(!Number.isInteger(value)||value<3)throw Error("Learn the PSI skill first");const cost=Math.floor(value/3);if(xp<cost)throw Error("Insufficient XP");return {value:value+1,cost,xp:xp-cost};}
 export function targetMind(kind,speech){return kind==="tribalHuman"&&speech===3?"astronaut":kind;}
+
+export function backlash(total,dn,wild){return {stunned:wild===1,damage:total<=dn-20?30:total<=dn-10?15:0};}
+export function resistancePool(base,tra,man){return base+(man>=3?tra:0);}

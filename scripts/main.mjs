@@ -8,7 +8,7 @@ import {wildFormula,wildStatus,wildLabel,explosionEligible,registerDiceColors,di
 import {budgets,profiles,generateNPC,quickDefeat} from "./npc.mjs";
 import {vehicleDefenses,resistance,maneuverPool,pursuitPool,repairDN,hitLocations,componentPenalty,repairDifficulty} from "./vehicles.mjs";
 import {scalePools} from "./combat.mjs";
-import {PSI,psiDN,requiredSkills,canActivate,combined,recovery,speechLevels,speechUpgrade,psiUpgrade,targetMind} from "./psi.mjs";
+import {PSI,psiDN,requiredSkills,canActivate,combined,recovery,speechLevels,speechUpgrade,psiUpgrade,targetMind,backlash,resistancePool} from "./psi.mjs";
 import {skillCost,attributeCost,canImprove,spend,abilityCost,planAbilityPurchase} from "./advancement.mjs";
 import {armorModifier,weaponDamage,consumeAmmo,reload} from "./armory.mjs";
 import {actionPenalty,physicalDamage,escalate,mentalDamage,vehicleDamage} from "./combat.mjs";
@@ -75,7 +75,7 @@ async function rollActor(actor,base,label,onRoll=null){
 
 }
 class PotaActorSheet extends HandlebarsApplicationMixin(ActorSheetV2){
- static DEFAULT_OPTIONS={classes:["pota","sheet","actor"],position:{width:760,height:740},form:{submitOnChange:true,closeOnSubmit:false},actions:{advancePsi:PotaActorSheet.advancePsi,advanceSpeech:PotaActorSheet.advanceSpeech,maintainPsi:PotaActorSheet.maintainPsi,purchaseAbility:PotaActorSheet.purchaseAbility,addMemento:PotaActorSheet.addMemento,portraitGallery:PotaActorSheet.portraitGallery,createCharacter:PotaActorSheet.createCharacter,installCompendiums:PotaActorSheet.installCompendiums,importArchetypes:PotaActorSheet.importArchetypes,choosePortrait:PotaActorSheet.choosePortrait,chooseToken:PotaActorSheet.chooseToken,copyPortrait:PotaActorSheet.copyPortrait,configureToken:PotaActorSheet.configureToken,browseEquipment:PotaActorSheet.browseEquipment,roll:PotaActorSheet.roll,addItem:PotaActorSheet.addItem,editItem:PotaActorSheet.editItem,deleteItem:PotaActorSheet.deleteItem,resolveDamage:PotaActorSheet.resolveDamage,resolveMental:PotaActorSheet.resolveMental,attack:PotaActorSheet.attack,weaponDamage:PotaActorSheet.weaponDamage,reload:PotaActorSheet.reload,resist:PotaActorSheet.resist,advance:PotaActorSheet.advance,baseline:PotaActorSheet.baseline,reward:PotaActorSheet.reward,fleshWound:PotaActorSheet.fleshWound,activatePsi:PotaActorSheet.activatePsi,endPsi:PotaActorSheet.endPsi,learnPsi:PotaActorSheet.learnPsi,recoverMental:PotaActorSheet.recoverMental,vehicleRoll:PotaActorSheet.vehicleRoll,vehicleHit:PotaActorSheet.vehicleHit,vehicleRepair:PotaActorSheet.vehicleRepair,vehicleScale:PotaActorSheet.vehicleScale,generateEncounter:PotaActorSheet.generateEncounter,quickDefeat:PotaActorSheet.quickDefeat,addNatural:PotaActorSheet.addNatural,importLibrary:PotaActorSheet.importLibrary}};
+ static DEFAULT_OPTIONS={classes:["pota","sheet","actor"],position:{width:760,height:740},form:{submitOnChange:true,closeOnSubmit:false},actions:{psiResistance:PotaActorSheet.psiResistance,advancePsi:PotaActorSheet.advancePsi,advanceSpeech:PotaActorSheet.advanceSpeech,maintainPsi:PotaActorSheet.maintainPsi,purchaseAbility:PotaActorSheet.purchaseAbility,addMemento:PotaActorSheet.addMemento,portraitGallery:PotaActorSheet.portraitGallery,createCharacter:PotaActorSheet.createCharacter,installCompendiums:PotaActorSheet.installCompendiums,importArchetypes:PotaActorSheet.importArchetypes,choosePortrait:PotaActorSheet.choosePortrait,chooseToken:PotaActorSheet.chooseToken,copyPortrait:PotaActorSheet.copyPortrait,configureToken:PotaActorSheet.configureToken,browseEquipment:PotaActorSheet.browseEquipment,roll:PotaActorSheet.roll,addItem:PotaActorSheet.addItem,editItem:PotaActorSheet.editItem,deleteItem:PotaActorSheet.deleteItem,resolveDamage:PotaActorSheet.resolveDamage,resolveMental:PotaActorSheet.resolveMental,attack:PotaActorSheet.attack,weaponDamage:PotaActorSheet.weaponDamage,reload:PotaActorSheet.reload,resist:PotaActorSheet.resist,advance:PotaActorSheet.advance,baseline:PotaActorSheet.baseline,reward:PotaActorSheet.reward,fleshWound:PotaActorSheet.fleshWound,activatePsi:PotaActorSheet.activatePsi,endPsi:PotaActorSheet.endPsi,learnPsi:PotaActorSheet.learnPsi,recoverMental:PotaActorSheet.recoverMental,vehicleRoll:PotaActorSheet.vehicleRoll,vehicleHit:PotaActorSheet.vehicleHit,vehicleRepair:PotaActorSheet.vehicleRepair,vehicleScale:PotaActorSheet.vehicleScale,generateEncounter:PotaActorSheet.generateEncounter,quickDefeat:PotaActorSheet.quickDefeat,addNatural:PotaActorSheet.addNatural,importLibrary:PotaActorSheet.importLibrary}};
  static PARTS={form:{template:"systems/pota-d6mv/templates/actor.hbs"}};
  async _prepareContext(options){
  const c=await super._prepareContext(options),a=this.document,s=a.system;
@@ -270,16 +270,31 @@ class PotaActorSheet extends HandlebarsApplicationMixin(ActorSheetV2){
  if(!canActivate(a.system.psi,required))return ui.notifications.warn("Requires at least 1D in each PSI Skill.");
  const v=await foundry.applications.api.DialogV2.prompt({window:{title:"Activate PSI Power"},content:`<label>Base DN <input name="dn" type="number" min="0" value="${i.system.psiBaseDN}"></label><label>Target mind <select name="mind"><option value="mutant">Mutant</option><option value="astronaut">Astro-naut</option><option value="tribalHuman">Tribal human</option><option value="ape">Ape</option></select></label><label><input name="applyMind" type="checkbox"> Apply target mind modifiers</label><label><input name="rage" type="checkbox"> Deliberate rage</label><label>Additional dice modifier <input name="mod" type="number" value="0"></label>`,ok:{callback:(e,b)=>{const f=b.form.elements;return {dn:Number(f.dn.value),mind:f.mind.value,applyMind:f.applyMind.checked,rage:f.rage.checked,mod:Number(f.mod.value)};}},rejectClose:false});
  if(!v||!Number.isInteger(v.dn)||v.dn<0||!Number.isInteger(v.mod))return;
- const dn=psiDN(v.dn,v.mind,v.rage,i.system.psiInherent,v.applyMind),totals=[];
+ const totals=[],checks=[];
  for(const k of required){
+ const base=required.length>1?await foundry.applications.api.DialogV2.prompt({window:{title:k.toUpperCase()+" base DN"},content:'<input name="dn" type="number" min="0" value="'+v.dn+'">'+'<p>Confirm the power-specific difficulty.</p>',ok:{callback:(e,b)=>Number(b.form.elements.dn.value)},rejectClose:false}):v.dn;
+ if(base==null||!Number.isInteger(base)||base<0)return;
+ const dn=psiDN(base,v.mind,v.rage,i.system.psiInherent,v.applyMind);
  const p=pool(a.system.psi[k],v.mod),n=Math.floor(p/3);
  const r=decorateWild(await new Roll(playerWildFormula(p)).evaluate());
- const wild=r.dice[0].results[0].result;totals.push(r.total);
+ const wild=r.dice[0].results[0].result;totals.push(r.total);checks.push({total:r.total,dn,wild});
  await r.toMessage({speaker:ChatMessage.getSpeaker({actor:a}),flavor:`${escapeHTML(i.name)} — ${k.toUpperCase()} · DN ${dn} · ${outcome(r.total,dn)} <span class="pota-wild">${wild===1?"Ω":wild}</span>${wild===1?" Complication / possible backlash (LG)":wild===6?" Advantage":""}`});
  }
- const success=combined(totals,dn);
+ const success=checks.every(c=>c.total>=c.dn);
+ for(const check of checks){
+ const effect=backlash(check.total,check.dn,check.wild);
+ if(effect.stunned)await ChatMessage.create({speaker:ChatMessage.getSpeaker({actor:a}),content:"PSI backlash: Stunned until next round. Lawgiver applies condition."});
+ if(effect.damage){const resist=decorateWild(await new Roll(playerWildFormula(a.system.attributes.str)).evaluate());await resist.toMessage({speaker:ChatMessage.getSpeaker({actor:a}),flavor:"PSI backlash: "+effect.damage+" damage, armor bypassed; STR resistance"});await ChatMessage.create({speaker:ChatMessage.getSpeaker({actor:a}),content:"Backlash injury: "+physicalDamage(effect.damage,resist.total)+". Lawgiver confirms injury."});}
+ }
  await ChatMessage.create({speaker:ChatMessage.getSpeaker({actor:a}),content:success?"All required PSI rolls met the DN. Resolve effects with the Lawgiver.":"PSI activation failed."});
  if(success&&i.system.psiMaintainable)await i.update({"system.psiActive":true});
+ }
+ static async psiResistance(){
+ const a=this.document;if(!a.isOwner||a.type==="vehicle")return;
+ const v=await foundry.applications.api.DialogV2.prompt({window:{title:"Resist PSI power"},content:'<label>Resistance <select name="skill"><option value="grit">WIL (Grit)</option><option value="investigate">PER (Investigate)</option><option value="tra">TRA (if power permits)</option></select></label>',ok:{callback:(e,b)=>b.form.elements.skill.value},rejectClose:false});
+ if(!v)return;
+ const s=a.system,base=v==="grit"?s.attributes.wil+s.skills.grit:v==="investigate"?s.attributes.per+s.skills.investigate:s.psi.tra;
+ await rollActor(a,v==="tra"?base:resistancePool(base,s.psi.tra,s.psi.man),"PSI resistance");
  }
  static async endPsi(event,target){
  const i=this.document.items.get(target.dataset.id);if(i?.type==="psiPower")await i.update({"system.psiActive":false});

@@ -1,8 +1,10 @@
+import {psiCatalog} from "./psi-catalog.mjs";
 import {characterRecords} from "./archetypes.mjs";
 import {equipmentCatalog} from "./equipment-catalog.mjs";
 export function packDefinitions(){
  const actors=characterRecords();
  return [
+ {name:"pota-psi",label:"PotA — PSI Powers",type:"Item",records:psiCatalog},
  {name:"pota-archetypes",label:"PotA — Character Archetypes",type:"Actor",records:actors.filter(a=>a.name.endsWith("Template"))},
  {name:"pota-pregenerated",label:"PotA — Pregenerated Characters",type:"Actor",records:actors.filter(a=>a.name.endsWith("Pregenerated"))},
  {name:"pota-weapons",label:"PotA — Weapons",type:"Item",records:equipmentCatalog.filter(i=>i.type==="weapon")},
