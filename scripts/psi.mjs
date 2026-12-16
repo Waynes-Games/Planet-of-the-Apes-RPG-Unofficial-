@@ -11,3 +11,8 @@ export function requiredSkills(value){
 export function canActivate(skills,required){return required.length>0&&required.every(k=>PSI.includes(k)&&skills[k]>=3);}
 export function combined(results,dn){return results.length>0&&results.every(r=>r>=dn);}
 export const recovery={shaken:{dn:10,time:"2D minutes"},traumatized:{dn:15,time:"1D hours"},severe:{dn:20,time:"1D days"}};
+
+export const speechLevels=["Mute","Babble","Sound Mimicry","Full Ability of Speech"];
+export function speechUpgrade(level,xp){const cost=[10,15,20][level];if(!cost||xp<cost)throw Error("Speech complete or insufficient XP");return {level:level+1,cost,xp:xp-cost};}
+export function psiUpgrade(value,xp){if(!Number.isInteger(value)||value<3)throw Error("Learn the PSI skill first");const cost=Math.floor(value/3);if(xp<cost)throw Error("Insufficient XP");return {value:value+1,cost,xp:xp-cost};}
+export function targetMind(kind,speech){return kind==="tribalHuman"&&speech===3?"astronaut":kind;}

@@ -8,7 +8,7 @@ import {wildFormula,wildStatus,wildLabel,explosionEligible,registerDiceColors,di
 import {budgets,profiles,generateNPC,quickDefeat} from "./npc.mjs";
 import {vehicleDefenses,resistance,maneuverPool,pursuitPool,repairDN,hitLocations,componentPenalty,repairDifficulty} from "./vehicles.mjs";
 import {scalePools} from "./combat.mjs";
-import {PSI,psiDN,requiredSkills,canActivate,combined,recovery} from "./psi.mjs";
+import {PSI,psiDN,requiredSkills,canActivate,combined,recovery,speechLevels,speechUpgrade,psiUpgrade,targetMind} from "./psi.mjs";
 import {skillCost,attributeCost,canImprove,spend,abilityCost,planAbilityPurchase} from "./advancement.mjs";
 import {armorModifier,weaponDamage,consumeAmmo,reload} from "./armory.mjs";
 import {actionPenalty,physicalDamage,escalate,mentalDamage,vehicleDamage} from "./combat.mjs";
@@ -25,7 +25,7 @@ class Person extends foundry.abstract.TypeDataModel {
  attributes:new f.SchemaField(Object.fromEntries(Object.keys(ATTR).map(k=>[k,num(9)]))),
  skills:new f.SchemaField(Object.fromEntries(Object.values(SKILLS).flat().map(s=>[key(s),num()]))),
  psi:new f.SchemaField({div:num(),man:num(),tra:num()}),
- hp:num(6),xp:num(),originalAttributes:new f.SchemaField(Object.fromEntries(Object.keys(ATTR).map(k=>[k,num(0)]))),history:new f.ArrayField(new f.StringField()),species:str(),motive:str(),quirk:str(),notes:str(),category:str("foe"),defeated:new f.BooleanField({initial:false}),
+ hp:num(6),xp:num(),culture:str(),speechLevel:num(),originalAttributes:new f.SchemaField(Object.fromEntries(Object.keys(ATTR).map(k=>[k,num(0)]))),history:new f.ArrayField(new f.StringField()),species:str(),motive:str(),quirk:str(),notes:str(),category:str("foe"),defeated:new f.BooleanField({initial:false}),
  injury:str("healthy"),trauma:str("none"),currency:num()
  };}
 }
@@ -75,7 +75,7 @@ async function rollActor(actor,base,label,onRoll=null){
 
 }
 class PotaActorSheet extends HandlebarsApplicationMixin(ActorSheetV2){
- static DEFAULT_OPTIONS={classes:["pota","sheet","actor"],position:{width:760,height:740},form:{submitOnChange:true,closeOnSubmit:false},actions:{purchaseAbility:PotaActorSheet.purchaseAbility,addMemento:PotaActorSheet.addMemento,portraitGallery:PotaActorSheet.portraitGallery,createCharacter:PotaActorSheet.createCharacter,installCompendiums:PotaActorSheet.installCompendiums,importArchetypes:PotaActorSheet.importArchetypes,choosePortrait:PotaActorSheet.choosePortrait,chooseToken:PotaActorSheet.chooseToken,copyPortrait:PotaActorSheet.copyPortrait,configureToken:PotaActorSheet.configureToken,browseEquipment:PotaActorSheet.browseEquipment,roll:PotaActorSheet.roll,addItem:PotaActorSheet.addItem,editItem:PotaActorSheet.editItem,deleteItem:PotaActorSheet.deleteItem,resolveDamage:PotaActorSheet.resolveDamage,resolveMental:PotaActorSheet.resolveMental,attack:PotaActorSheet.attack,weaponDamage:PotaActorSheet.weaponDamage,reload:PotaActorSheet.reload,resist:PotaActorSheet.resist,advance:PotaActorSheet.advance,baseline:PotaActorSheet.baseline,reward:PotaActorSheet.reward,fleshWound:PotaActorSheet.fleshWound,activatePsi:PotaActorSheet.activatePsi,endPsi:PotaActorSheet.endPsi,learnPsi:PotaActorSheet.learnPsi,recoverMental:PotaActorSheet.recoverMental,vehicleRoll:PotaActorSheet.vehicleRoll,vehicleHit:PotaActorSheet.vehicleHit,vehicleRepair:PotaActorSheet.vehicleRepair,vehicleScale:PotaActorSheet.vehicleScale,generateEncounter:PotaActorSheet.generateEncounter,quickDefeat:PotaActorSheet.quickDefeat,addNatural:PotaActorSheet.addNatural,importLibrary:PotaActorSheet.importLibrary}};
+ static DEFAULT_OPTIONS={classes:["pota","sheet","actor"],position:{width:760,height:740},form:{submitOnChange:true,closeOnSubmit:false},actions:{advancePsi:PotaActorSheet.advancePsi,advanceSpeech:PotaActorSheet.advanceSpeech,maintainPsi:PotaActorSheet.maintainPsi,purchaseAbility:PotaActorSheet.purchaseAbility,addMemento:PotaActorSheet.addMemento,portraitGallery:PotaActorSheet.portraitGallery,createCharacter:PotaActorSheet.createCharacter,installCompendiums:PotaActorSheet.installCompendiums,importArchetypes:PotaActorSheet.importArchetypes,choosePortrait:PotaActorSheet.choosePortrait,chooseToken:PotaActorSheet.chooseToken,copyPortrait:PotaActorSheet.copyPortrait,configureToken:PotaActorSheet.configureToken,browseEquipment:PotaActorSheet.browseEquipment,roll:PotaActorSheet.roll,addItem:PotaActorSheet.addItem,editItem:PotaActorSheet.editItem,deleteItem:PotaActorSheet.deleteItem,resolveDamage:PotaActorSheet.resolveDamage,resolveMental:PotaActorSheet.resolveMental,attack:PotaActorSheet.attack,weaponDamage:PotaActorSheet.weaponDamage,reload:PotaActorSheet.reload,resist:PotaActorSheet.resist,advance:PotaActorSheet.advance,baseline:PotaActorSheet.baseline,reward:PotaActorSheet.reward,fleshWound:PotaActorSheet.fleshWound,activatePsi:PotaActorSheet.activatePsi,endPsi:PotaActorSheet.endPsi,learnPsi:PotaActorSheet.learnPsi,recoverMental:PotaActorSheet.recoverMental,vehicleRoll:PotaActorSheet.vehicleRoll,vehicleHit:PotaActorSheet.vehicleHit,vehicleRepair:PotaActorSheet.vehicleRepair,vehicleScale:PotaActorSheet.vehicleScale,generateEncounter:PotaActorSheet.generateEncounter,quickDefeat:PotaActorSheet.quickDefeat,addNatural:PotaActorSheet.addNatural,importLibrary:PotaActorSheet.importLibrary}};
  static PARTS={form:{template:"systems/pota-d6mv/templates/actor.hbs"}};
  async _prepareContext(options){
  const c=await super._prepareContext(options),a=this.document,s=a.system;
@@ -284,6 +284,21 @@ class PotaActorSheet extends HandlebarsApplicationMixin(ActorSheetV2){
  static async endPsi(event,target){
  const i=this.document.items.get(target.dataset.id);if(i?.type==="psiPower")await i.update({"system.psiActive":false});
  }
+ static async advancePsi(){
+ const a=this.document;if(!game.user.isGM||a.type==="vehicle")return;
+ const k=await foundry.applications.api.DialogV2.prompt({window:{title:"Improve PSI by one pip"},content:'<select name="skill"><option value="div">Divine</option><option value="man">Manipulate</option><option value="tra">Transmogrify</option></select>',ok:{callback:(e,b)=>b.form.elements.skill.value},rejectClose:false});
+ if(!PSI.includes(k))return;
+ try{const old=a.system.psi[k],p=psiUpgrade(old,a.system.xp);if(!await foundry.applications.api.DialogV2.confirm({window:{title:"Confirm PSI advancement"},content:"Spend "+p.cost+" XP?"}))return;if(a.system.psi[k]!==old)throw Error("Skill changed; retry");const next=psiUpgrade(old,a.system.xp);await a.update({["system.psi."+k]:next.value,"system.xp":next.xp,"system.history":[...a.system.history,"PSI "+k+": +1 pip ("+next.cost+" XP)"]});}catch(e){ui.notifications.warn(e.message);}
+ }
+ static async advanceSpeech(){
+ const a=this.document;if(!game.user.isGM||a.type==="vehicle")return;
+ if(a.system.culture!=="tribalHuman")return ui.notifications.warn("Set culture to tribalHuman for eligible characters.");
+ try{const old=a.system.speechLevel,p=speechUpgrade(old,a.system.xp);if(!await foundry.applications.api.DialogV2.confirm({window:{title:"Speech advancement"},content:"Spend "+p.cost+" XP to learn "+speechLevels[p.level]+"? Confirm exposure to spoken language."}))return;if(a.system.speechLevel!==old)throw Error("Speech changed; retry");const next=speechUpgrade(old,a.system.xp);await a.update({"system.speechLevel":next.level,"system.xp":next.xp,"system.history":[...a.system.history,"Speech: "+speechLevels[next.level]+" ("+next.cost+" XP)"]});}catch(e){ui.notifications.warn(e.message);}
+ }
+ static async maintainPsi(event,target){
+ const a=this.document,i=a.items.get(target.dataset.id);if(!a.isOwner||!i?.system.psiActive||i.type!=="psiPower")return;
+ await ChatMessage.create({speaker:ChatMessage.getSpeaker({actor:a}),content:escapeHTML(i.name)+": maintained; consumes one Basic Action this round. Lawgiver tracks action expenditure."});
+ }
  static async learnPsi(){
  const a=this.document;if(a.type==="vehicle"||!game.user.isGM)return;
  const k=await foundry.applications.api.DialogV2.prompt({window:{title:"Learn PSI Skill — 6 XP"},content:'<select name="skill"><option value="div">Divine</option><option value="man">Manipulate</option><option value="tra">Transmogrify</option></select>',ok:{callback:(e,b)=>b.form.elements.skill.value},rejectClose:false});
@@ -419,3 +434,5 @@ Hooks.once("diceSoNiceReady",async dice3d=>{
  omegaReady=true;
  }catch(e){console.warn("POTA Omega appearance unavailable; numerical dice remain usable",e);}
 });
+
+Hooks.on("updateActor",async(actor,changes)=>{const injury=foundry.utils.getProperty(changes,"system.injury");if(!game.users.activeGM?.isSelf||!injury||injury==="healthy"||actor.type==="vehicle")return;const updates=actor.items.filter(i=>i.type==="psiPower"&&i.system.psiActive).map(i=>({_id:i.id,"system.psiActive":false}));if(updates.length)await actor.updateEmbeddedDocuments("Item",updates);});
