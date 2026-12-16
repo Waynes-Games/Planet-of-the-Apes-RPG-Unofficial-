@@ -1,0 +1,1 @@
+import assert from "node:assert/strict";import {portraitGroups,portraitOptions} from "../scripts/portraits.mjs";assert.equal(portraitGroups.length,23);assert.equal(portraitOptions().length,92);assert.equal(new Set(portraitOptions().map(p=>p.src)).size,92);console.log("Portrait catalog tests passed");

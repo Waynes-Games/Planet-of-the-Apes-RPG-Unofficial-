@@ -9,6 +9,7 @@ const base=`https://github.com/${repo}/releases/download/${tag}`;
 Object.assign(m,{url:`https://github.com/${repo}`,manifest:`${base}/system.json`,download:`${base}/pota-d6mv.zip`});
 fs.rmSync('dist',{recursive:true,force:true});fs.mkdirSync('dist/stage',{recursive:true});
 for(const p of ['scripts','styles','templates','docs','README.md'])fs.cpSync(p,path.join('dist/stage',p),{recursive:true});
+if(fs.existsSync('assets'))fs.cpSync('assets',path.join('dist/stage','assets'),{recursive:true});
 for(const p of [...m.esmodules,...m.styles])if(!fs.existsSync(path.join('dist/stage',p)))throw Error(`Missing ${p}`);
 fs.writeFileSync('dist/system.json',JSON.stringify(m,null,2)+'\n');fs.copyFileSync('dist/system.json','dist/stage/system.json');
 execFileSync('zip',['-qr','../pota-d6mv.zip','.'],{cwd:'dist/stage'});execFileSync('unzip',['-tq','dist/pota-d6mv.zip']);

@@ -1,3 +1,4 @@
+import {portraitOptions} from "./portraits.mjs";
 import {buildCharacter,skillKeys} from "./creation.mjs";
 import {installWorldPacks} from "./compendiums.mjs";
 import {characterRecords} from "./archetypes.mjs";
@@ -74,7 +75,7 @@ async function rollActor(actor,base,label,onRoll=null){
 
 }
 class PotaActorSheet extends HandlebarsApplicationMixin(ActorSheetV2){
- static DEFAULT_OPTIONS={classes:["pota","sheet","actor"],position:{width:760,height:740},form:{submitOnChange:true,closeOnSubmit:false},actions:{createCharacter:PotaActorSheet.createCharacter,installCompendiums:PotaActorSheet.installCompendiums,importArchetypes:PotaActorSheet.importArchetypes,choosePortrait:PotaActorSheet.choosePortrait,chooseToken:PotaActorSheet.chooseToken,copyPortrait:PotaActorSheet.copyPortrait,configureToken:PotaActorSheet.configureToken,browseEquipment:PotaActorSheet.browseEquipment,roll:PotaActorSheet.roll,addItem:PotaActorSheet.addItem,editItem:PotaActorSheet.editItem,deleteItem:PotaActorSheet.deleteItem,resolveDamage:PotaActorSheet.resolveDamage,resolveMental:PotaActorSheet.resolveMental,attack:PotaActorSheet.attack,weaponDamage:PotaActorSheet.weaponDamage,reload:PotaActorSheet.reload,resist:PotaActorSheet.resist,advance:PotaActorSheet.advance,baseline:PotaActorSheet.baseline,reward:PotaActorSheet.reward,fleshWound:PotaActorSheet.fleshWound,activatePsi:PotaActorSheet.activatePsi,endPsi:PotaActorSheet.endPsi,learnPsi:PotaActorSheet.learnPsi,recoverMental:PotaActorSheet.recoverMental,vehicleRoll:PotaActorSheet.vehicleRoll,vehicleHit:PotaActorSheet.vehicleHit,vehicleRepair:PotaActorSheet.vehicleRepair,vehicleScale:PotaActorSheet.vehicleScale,generateEncounter:PotaActorSheet.generateEncounter,quickDefeat:PotaActorSheet.quickDefeat,addNatural:PotaActorSheet.addNatural,importLibrary:PotaActorSheet.importLibrary}};
+ static DEFAULT_OPTIONS={classes:["pota","sheet","actor"],position:{width:760,height:740},form:{submitOnChange:true,closeOnSubmit:false},actions:{portraitGallery:PotaActorSheet.portraitGallery,createCharacter:PotaActorSheet.createCharacter,installCompendiums:PotaActorSheet.installCompendiums,importArchetypes:PotaActorSheet.importArchetypes,choosePortrait:PotaActorSheet.choosePortrait,chooseToken:PotaActorSheet.chooseToken,copyPortrait:PotaActorSheet.copyPortrait,configureToken:PotaActorSheet.configureToken,browseEquipment:PotaActorSheet.browseEquipment,roll:PotaActorSheet.roll,addItem:PotaActorSheet.addItem,editItem:PotaActorSheet.editItem,deleteItem:PotaActorSheet.deleteItem,resolveDamage:PotaActorSheet.resolveDamage,resolveMental:PotaActorSheet.resolveMental,attack:PotaActorSheet.attack,weaponDamage:PotaActorSheet.weaponDamage,reload:PotaActorSheet.reload,resist:PotaActorSheet.resist,advance:PotaActorSheet.advance,baseline:PotaActorSheet.baseline,reward:PotaActorSheet.reward,fleshWound:PotaActorSheet.fleshWound,activatePsi:PotaActorSheet.activatePsi,endPsi:PotaActorSheet.endPsi,learnPsi:PotaActorSheet.learnPsi,recoverMental:PotaActorSheet.recoverMental,vehicleRoll:PotaActorSheet.vehicleRoll,vehicleHit:PotaActorSheet.vehicleHit,vehicleRepair:PotaActorSheet.vehicleRepair,vehicleScale:PotaActorSheet.vehicleScale,generateEncounter:PotaActorSheet.generateEncounter,quickDefeat:PotaActorSheet.quickDefeat,addNatural:PotaActorSheet.addNatural,importLibrary:PotaActorSheet.importLibrary}};
  static PARTS={form:{template:"systems/pota-d6mv/templates/actor.hbs"}};
  async _prepareContext(options){
  const c=await super._prepareContext(options),a=this.document,s=a.system;
@@ -97,6 +98,16 @@ class PotaActorSheet extends HandlebarsApplicationMixin(ActorSheetV2){
  const record=buildCharacter({...first,species:second.species,attributes:Object.fromEntries(Object.keys(ATTR).map(k=>[k,Number(second["attr_"+k])])),skills:Object.fromEntries(skillKeys.map(k=>[k,Number(second["skill_"+k])*3])),currency});
  const actor=await Actor.create(record);actor?.sheet.render({force:true});
  }catch(e){ui.notifications.error(e.message);}
+ }
+ static async portraitGallery(){
+ const actor=this.document;if(!actor.isOwner)return;
+ const all=portraitOptions(actor.system.species);
+ const options=all.length?all:portraitOptions();
+ const available=(await Promise.all(options.map(async p=>{try{const r=await fetch(p.src,{method:"HEAD"});return r.ok?p:null;}catch{return null;}}))).filter(Boolean);
+ if(!available.length)return ui.notifications.info("Portrait artwork is not installed yet. Use the custom portrait picker.");
+ const content='<div class="pota-portrait-gallery">'+available.map(p=>'<label><input type="radio" name="portrait" value="'+escapeHTML(p.src)+'"><img src="'+escapeHTML(p.src)+'" alt="'+escapeHTML(p.label)+'"><span>'+escapeHTML(p.label)+'</span></label>').join("")+'</div><label><input type="checkbox" name="token" checked> Also use as prototype token</label>';
+ const result=await foundry.applications.api.DialogV2.prompt({window:{title:"Character portrait gallery"},position:{width:700},content,ok:{callback:(e,b)=>({src:new FormData(b.form).get("portrait"),token:b.form.elements.token.checked})},rejectClose:false});
+ if(result&&available.some(p=>p.src===result.src))await actor.update({img:result.src,...(result.token?{"prototypeToken.texture.src":result.src}:{})});
  }
  static async choosePortrait(){return PotaActorSheet.pickArtwork(this.document,false);}
  static async chooseToken(){return PotaActorSheet.pickArtwork(this.document,true);}
