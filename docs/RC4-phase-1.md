@@ -1,10 +1,10 @@
 # RC4 Phase 1 — Sheet interface preview (development only)
 This branch preserves the RC3 document schemas, rules, numeric roll behavior, item action handlers, and form field names. It adds an original earth-toned sheet design, in-window portrait and identity header, actor-specific navigation, item groups, GM-only controls, item sheet navigation, and scoped chat styling.
 
-No Foundry world is migrated by this change. Keep the published RC3 release intact. The development manifest is intentionally marked `1.0.0-rc.4-dev.1` and is not a Forge release. The source repository does not currently include the separate portrait WebP assets; these must be restored from the project's existing authorized asset set before a complete release is built. No new copyrighted game artwork or game text is added.
+No Foundry world is migrated by this change. Keep the published RC3 release intact. The development manifest is intentionally marked `1.0.0-rc.4-dev.1` and is not a Forge release. All 92 original project portrait slots were recovered from the user's saved RC3 portrait gallery archive. The original archive is tracked under artwork/ with the repository owner's explicit approval to include the recovered 92 portraits and associated build files in the public RC4 development branch. The build restores each unchanged WebP at its existing runtime path. Run `node tools/restore-portraits.mjs` before local tests in a fresh checkout. The archive documents 14 original 512px portraits, 78 256px contact-sheet preview crops, and one provisional substitute; see RC4-portrait-provenance.txt. These are unchanged existing artwork, not newly generated production portraits. No new game artwork or game text is added.
 
 ## Automated checks
-Run `node --check` for each script and `node tests/sheet-ui.mjs` alongside all existing tests. The new test checks tab selection/fallback, tab visibility state, species styling, grouping without dropping items, and preservation of the RC3 form field and action identifiers.
+Run `node --check` for each script and `node tests/sheet-ui.mjs` alongside all existing tests. The new tests check tab selection/fallback, tab visibility state, species styling, grouping without dropping items, preservation of the RC3 form field and action identifiers, and all 92 bundled portrait paths and WebP container headers.
 
 ## Live v14 acceptance checklist
 Test only in a duplicate world with your existing RC3 artwork installed:

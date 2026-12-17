@@ -1,0 +1,1 @@
+RC3 preview gallery: 92 slots, 23 archetypes x 4. 14 original 512px assets retained; 78 upscaled 256px contact-sheet crops. Archetype 05 variant 4 is a provisional civilian chimp substitute. Not production-quality or live-tested. Extract assets into repository root. Existing RC2 installation unaffected.

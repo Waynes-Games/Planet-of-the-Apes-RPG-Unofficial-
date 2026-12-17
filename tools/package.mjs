@@ -5,6 +5,7 @@ const [repo,tag]=process.argv.slice(2);
 if(!/^[\w.-]+\/[\w.-]+$/.test(repo??'') || !/^v\d+\.\d+\.\d+(?:-[\w.-]+)?$/.test(tag??'')) throw Error('Usage: node tools/package.mjs OWNER/REPO vVERSION');
 const m=JSON.parse(fs.readFileSync('system.json','utf8'));
 if(tag!==`v${m.version}`) throw Error('Tag must match system.json version');
+execFileSync(process.execPath,['tools/restore-portraits.mjs'],{stdio:'inherit'});
 const base=`https://github.com/${repo}/releases/download/${tag}`;
 Object.assign(m,{url:`https://github.com/${repo}`,manifest:`${base}/system.json`,download:`${base}/pota-d6mv.zip`});
 fs.rmSync('dist',{recursive:true,force:true});fs.mkdirSync('dist/stage',{recursive:true});
