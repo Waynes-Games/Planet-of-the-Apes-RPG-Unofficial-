@@ -1,6 +1,6 @@
 import {sheetTabs,actorAccent,inventoryGroups,itemTypeLabel,activateSheetTab} from "./sheet-ui.mjs";
 import {purchase,multipliers,purchasedUnits} from "./economy.mjs";
-import {portraitOptions} from "./portraits.mjs";
+import {portraitOptions,portraitGalleryContent,loadPortraitThumbnails,portraitGalleryChoice} from "./portraits.mjs";
 import {buildCharacter,skillKeys} from "./creation.mjs";
 import {installWorldPacks} from "./compendiums.mjs";
 import {characterRecords} from "./archetypes.mjs";
@@ -111,11 +111,19 @@ class PotaActorSheet extends HandlebarsApplicationMixin(ActorSheetV2){
  static async selectGallery(species="",archetype=""){
  const preferred=portraitOptions(species,archetype);
  const options=preferred.length?preferred:portraitOptions(species);
- const available=(await Promise.all(options.map(async p=>{try{const r=await fetch(p.src,{method:"HEAD"});return r.ok&&r.headers.get("content-type")?.startsWith("image/")?p:null;}catch{return null;}}))).filter(Boolean);
- if(!available.length){ui.notifications.info("No bundled portraits available for this selection. Custom artwork remains available.");return null;}
- const content='<div class="pota-portrait-gallery">'+available.map(p=>'<label><input type="radio" name="portrait" value="'+escapeHTML(p.src)+'"><img src="'+escapeHTML(p.src)+'" alt="'+escapeHTML(p.label)+'"><span>'+escapeHTML(p.label)+'</span></label>').join("")+'</div><label><input type="checkbox" name="token" checked> Also use as prototype token</label>';
- const result=await foundry.applications.api.DialogV2.prompt({window:{title:"Character portrait gallery"},position:{width:700},content,ok:{label:"Choose portrait",callback:(e,b)=>({src:new FormData(b.form).get("portrait"),token:b.form.elements.token.checked})},rejectClose:false});
- return result&&available.some(p=>p.src===result.src)?result:null;
+ if(!options.length){ui.notifications.info("No bundled portraits available for this selection. Custom artwork remains available.");return null;}
+ // The package build verifies every catalog entry. Open first, then let the browser load
+ // visible thumbnails; no HEAD requests or image downloads can delay the dialog itself.
+ const result=await foundry.applications.api.DialogV2.wait({
+ window:{title:"Character portrait gallery"},position:{width:700},content:portraitGalleryContent(options),
+ buttons:[
+ {action:"choose",label:"Choose portrait",default:true,disabled:true,callback:(e,b)=>portraitGalleryChoice(options,new FormData(b.form))},
+ {action:"cancel",label:"Cancel",callback:()=>null}
+ ],
+ render:(event,dialog)=>loadPortraitThumbnails(dialog.element),
+ rejectClose:false
+ });
+ return result&&options.some(p=>p.src===result.src)?result:null;
  }
  static async portraitGallery(){
  const actor=this.document;if(!actor.isOwner||actor.type==="vehicle")return;
