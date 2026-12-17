@@ -6,12 +6,17 @@ import {OMEGA_SYSTEM,selectedDice} from "../scripts/dice.mjs";
 const choices=selectedDice("pota-blue","pota-gold");
 class DiceSystem{constructor(id){this.id=id;}}
 function fixture({active=true,enabled=true,animate,preload,load,register}={}){
- const log=[],warnings=[],messages=[];
+ const log=[],warnings=[],notices=[],messages=[],timers=new Map();
+ let serial=0;
+ const schedule=(fn,ms)=>{const id=++serial;timers.set(id,{fn,ms});return id;};
+ const cancel=id=>timers.delete(id);
+ const fire=ms=>{for(const [id,t] of [...timers])if(t.ms===ms){timers.delete(id);t.fn();}};
  const d3={addColorset:c=>{log.push(["theme",c]);return register?.(c);},addSystem:s=>log.push(["system",s]),addDicePreset:(...args)=>log.push(["preset",...args]),preloadPresets:id=>{log.push(["preload",id]);return preload?.(id);},animateRoll(...args){log.push(["animate",...args]);return animate?.(...args);}};
- const bridge=createDiceSoNiceBridge({isActive:()=>active,getDice3d:()=>d3,loadDiceSystem:load??(async()=>({DiceSystem})),animationsEnabled:()=>enabled,warn:(...args)=>warnings.push(args)});
+ let currentRenderer=d3;
+ const bridge=createDiceSoNiceBridge({isActive:()=>active,getDice3d:()=>currentRenderer,loadDiceSystem:load??(async()=>({DiceSystem})),animationsEnabled:()=>enabled,warn:(...args)=>warnings.push(args),notify:msg=>notices.push(msg),schedule,cancel,readinessWait:20,animationWait:30});
  function roll(){return {dice:[{options:{},results:[{result:1}]},{results:[{result:6}]}],total:7,
   async toMessage(data,options){log.push(["post",data,options]);const mode=options?.messageMode??"public";const message={id:`m${messages.length+1}`,isRoll:true,author:{id:"p"},speaker:data.speaker,whisper:mode==="public"?[]:mode==="self"?["p"]:["gm"],blind:mode==="blind",flags:data.flags};messages.push(message);return message;}};}
- return {bridge,d3,roll,log,warnings,messages};
+ return {bridge,d3,roll,log,warnings,notices,messages,timers,fire,setRenderer:renderer=>{currentRenderer=renderer;}};
 }
 const settle=()=>new Promise(resolve=>setImmediate(resolve));
 {
@@ -26,7 +31,7 @@ const settle=()=>new Promise(resolve=>setImmediate(resolve));
  assert.equal(r.dice[0].options.appearance.system,"standard");
  assert.notEqual(r.dice[0].options.appearance.background,r.dice[1].options.appearance.background);
  const message=await f.bridge.postRoll(r,{flags:{other:{kept:true},"dice-so-nice":{other:true}}},{messageMode:"gm"});
- assert.deepEqual(message.flags,{other:{kept:true},"dice-so-nice":{other:true,skip:true}});
+ assert.deepEqual(message.flags,{other:{kept:true},"dice-so-nice":{other:true,skip:true},"pota-d6mv":{wildDiceDisplay:{version:1,wild:"pota-blue",standard:"pota-gold"}}});
  assert.deepEqual(message.whisper,["gm"]);assert.equal(f.log.length,1);
 }
 {
@@ -86,5 +91,45 @@ for(const animate of [()=>{throw Error("sync failure")},()=>Promise.reject(Error
 {
  const f=fixture();await f.bridge.initialize(f.d3);const r=f.roll();r.toMessage=async()=>{throw Error("chat write failed")};
  await assert.rejects(f.bridge.postRoll(r),/chat write failed/);assert.ok(!f.log.some(x=>x[0]==="animate"));
+}
+{
+ // Chat palette and existing flags remain intact even without the optional module.
+ const f=fixture({active:false});const r=f.bridge.decorate(f.roll(),choices);
+ const m=await f.bridge.postRoll(r,{flags:{"pota-d6mv":{other:true}}});
+ assert.deepEqual(m.flags,{"pota-d6mv":{other:true,wildDiceDisplay:{version:1,wild:"pota-blue",standard:"pota-gold"}}});
+ assert.equal(f.timers.size,0);
+}
+{
+ const f=fixture();f.bridge.watchReadiness();f.bridge.watchReadiness();
+ assert.equal(f.timers.size,1);f.fire(20);
+ assert.equal(f.notices.length,1);assert.match(f.notices[0],/not initialized/);
+ f.bridge.watchReadiness();assert.equal(f.timers.size,0);
+ await f.bridge.initialize(f.d3);
+ await f.bridge.postRoll(f.roll());await settle();
+ assert.equal(f.log.filter(x=>x[0]==="animate").length,1);assert.equal(f.timers.size,0);
+}
+{
+ const f=fixture();f.bridge.watchReadiness();await f.bridge.initialize(f.d3);
+ f.fire(20);assert.equal(f.notices.length,0);
+}
+{
+ const f=fixture({enabled:false});f.bridge.watchReadiness();assert.equal(f.timers.size,0);
+}
+{
+ // Never-resolving animations are bounded and time out without blocking chat.
+ const f=fixture({animate:()=>new Promise(()=>{})});await f.bridge.initialize(f.d3);
+ for(let i=0;i<7;i++)await f.bridge.postRoll(f.roll());
+ assert.equal(f.messages.length,7);assert.equal(f.log.filter(x=>x[0]==="animate").length,4);
+ assert.equal(f.timers.size,4);f.fire(30);assert.equal(f.notices.length,1);
+ await f.bridge.postRoll(f.roll());assert.equal(f.messages.length,8);
+ assert.equal(f.log.filter(x=>x[0]==="animate").length,4);assert.equal(f.timers.size,0);
+}
+{
+ // A late completion of an old renderer must not poison its replacement.
+ let reject;const f=fixture({animate:()=>new Promise((_,r)=>{reject=r;})});
+ await f.bridge.initialize(f.d3);await f.bridge.postRoll(f.roll());
+ let animations=0;const next={...f.d3,animateRoll(){animations++;}};
+ f.setRenderer(next);await f.bridge.initialize(next);assert.equal(f.timers.size,0);reject(Error("late"));await settle();
+ assert.equal(f.notices.length,0);await f.bridge.postRoll(f.roll());await settle();assert.equal(animations,1);assert.equal(f.timers.size,0);
 }
 console.log("Dice So Nice compatibility: readiness, contrast, preload, privacy, immediate chat, opt-out, and rejection/stall fallback verified");
