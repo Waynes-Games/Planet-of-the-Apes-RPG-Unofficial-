@@ -132,7 +132,7 @@
           <div class="pota-item-title"><img src="{{img}}" alt=""><div><strong>{{name}}</strong><small>Quantity {{quantity}}{{#if equipped}} · Equipped{{/if}}</small></div></div>
           <div class="pota-item-actions">
             {{#if psiPower}}<button type="button" data-action="activatePsi" data-id="{{id}}">Activate PSI</button>{{#if psiActive}}<span class="pota-maintained">Maintained (one Basic Action per round)</span><button type="button" data-action="maintainPsi" data-id="{{id}}">Maintain this round</button><button type="button" data-action="endPsi" data-id="{{id}}">End power</button>{{/if}}{{/if}}
-            {{#if weapon}}<button type="button" data-action="attack" data-id="{{id}}">Attack</button><button type="button" data-action="weaponDamage" data-id="{{id}}">Damage</button>{{#if trackAmmo}}<span class="pota-ammo">{{loaded}}/{{capacity}} · Reserve {{reserve}}</span><button type="button" data-action="reload" data-id="{{id}}">Reload</button>{{/if}}{{/if}}
+            {{#if weapon}}<button type="button" data-action="attack" data-id="{{id}}" title="Manual attack roll">Attack</button><button type="button" data-action="targetAttack" data-id="{{id}}" title="Select exactly one character token on the canvas">Targeted attack</button><button type="button" data-action="weaponDamage" data-id="{{id}}">Damage</button>{{#if trackAmmo}}<span class="pota-ammo">{{loaded}}/{{capacity}} · Reserve {{reserve}}</span><button type="button" data-action="reload" data-id="{{id}}">Reload</button>{{/if}}{{/if}}
             <button type="button" class="pota-secondary" data-action="editItem" data-id="{{id}}">Edit</button><button type="button" class="pota-danger" data-action="deleteItem" data-id="{{id}}">Remove</button>
           </div>
         </div>{{/each}}
@@ -147,6 +147,7 @@
     </section>
     {{#if gm}}<section class="pota-panel" data-sheet-panel="management" {{#unless activeTabs.management}}hidden{{/unless}} aria-label="Lawgiver controls">
       <h2>Lawgiver controls</h2>
+      <div class="pota-actions"><button type="button" data-action="reviewTargetedAttacks">Review pending targeted attacks (LG)</button></div>
       <div class="pota-actions"><button type="button" data-action="importArchetypes">Import character library (GM)</button><button type="button" data-action="installCompendiums">Install compendiums (GM)</button><button type="button" data-action="importLibrary">Import starter library (LG)</button><button type="button" data-action="generateEncounter">Generate encounter actors (LG)</button></div>
       {{#unless vehicle}}<h2>Encounter state</h2><div class="pota-actions"><button type="button" data-action="quickDefeat">Confirm Cannon Fodder defeat (LG)</button></div>{{/unless}}
     </section>{{/if}}

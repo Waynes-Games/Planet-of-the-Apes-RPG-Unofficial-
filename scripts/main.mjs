@@ -1,3 +1,5 @@
+import {createRequest,damagePool,defenseDN,matchesTarget,selectedTarget,MAX_AUTOMATED_PIPS} from "./targeted-combat.mjs";
+import {postTargetedRequest,renderTargetedRequest,reviewCombatQueue} from "./targeted-combat-ui.mjs";
 import {sheetTabs,actorAccent,inventoryGroups,itemTypeLabel,activateSheetTab} from "./sheet-ui.mjs";
 import {purchase,multipliers,purchasedUnits} from "./economy.mjs";
 import {portraitOptions,portraitGalleryContent,loadPortraitThumbnails,portraitGalleryChoice} from "./portraits.mjs";
@@ -44,23 +46,34 @@ let omegaReady=false;
 function decorateWild(roll){return applyOmegaAppearance(roll,playerDice(),omegaReady);}
 function playerWildFormula(p){const c=playerDice();return wildFormula(p,c.wild,c.standard);}
 function equippedArmor(actor){return actor.items.filter(i=>i.type==="armor"&&i.system.equipped).reduce((n,i)=>n+i.system.rating,0);}
-async function rollActor(actor,base,label,onRoll=null){
+const targetedInFlight=new Set();
+async function rollActor(actor,base,label,onRoll=null,{targeted=null}={}){
+ const defaultDN=targeted?Math.max(1,targeted.readied??15):15;
+ const mode=targeted?{messageMode:"gm"}:undefined;
+ const targetControls=targeted?'<p>Target: <strong>'+escapeHTML(targeted.name)+'</strong>. This targeted attack and its review are shared privately with the Lawgiver.</p><label>Target stance <select name="stance"><option value="readied">Readied</option><option value="surprised">Surprised</option></select></label><p>'+ (targeted.readied==null?"Enter the difficulty assigned by the Lawgiver.":"The baseline defense is suggested; adjust the DN for range and other circumstances.")+'</p>':"";
  const answer=await foundry.applications.api.DialogV2.prompt({
  window:{title:label},
- content:`<label>Difficulty (0 = unopposed) <input name="dn" type="number" min="0" value="15"></label><label>Dice modifier <input name="mod" type="number" value="0"></label><label>Basic actions this round <input name="actions" type="number" min="1" value="1"></label><label><input name="hero" type="checkbox" ${actor.type==="vehicle"?"disabled":""}> Spend 1 Hero Point</label>`,
- ok:{label:"Roll",callback:(event,button)=>({dn:Number(button.form.elements.dn.value),mod:Number(button.form.elements.mod.value),hero:button.form.elements.hero.checked,actions:Number(button.form.elements.actions.value)})},
+ content:`${targetControls}<label>Difficulty ${targeted?"(minimum 1)":"(0 = unopposed)"} <input name="dn" type="number" min="${targeted?1:0}" value="${defaultDN}"></label><label>Dice modifier <input name="mod" type="number" value="0"></label><label>Basic actions this round <input name="actions" type="number" min="1" value="1"></label><label><input name="hero" type="checkbox" ${actor.type==="vehicle"?"disabled":""}> Spend 1 Hero Point</label>`,
+ ...(targeted?{render:(event,dialog)=>{
+ const root=dialog.element,stance=root.querySelector('[name="stance"]'),dn=root.querySelector('[name="dn"]');
+ stance?.addEventListener("change",()=>{if(targeted[stance.value]!=null&&dn)dn.value=String(Math.max(1,targeted[stance.value]));});
+ }}:{}),
+ ok:{label:"Roll",callback:(event,button)=>({dn:Number(button.form.elements.dn.value),mod:Number(button.form.elements.mod.value),hero:button.form.elements.hero.checked,actions:Number(button.form.elements.actions.value),stance:button.form.elements.stance?.value})},
  rejectClose:false
  });
  if(!answer)return;
- if(![answer.dn,answer.mod,answer.actions,base].every(Number.isInteger)||answer.actions<1||answer.dn<0)return ui.notifications.warn("Invalid roll values.");
+ if(![answer.dn,answer.mod,answer.actions,base].every(Number.isInteger)||answer.actions<1||answer.dn<(targeted?1:0))return ui.notifications.warn("Invalid roll values.");
+ if(targeted&&(![answer.dn,answer.mod,answer.actions,base].every(Number.isSafeInteger)||!["readied","surprised"].includes(answer.stance)))return ui.notifications.warn("Invalid targeted attack values.");
  if(answer.hero && !(actor.system.hp>0))return ui.notifications.warn("Insufficient Hero Points.");
  const p=pool(base,answer.mod+actionPenalty(answer.actions)/3,answer.hero);
+ if(targeted&&(!Number.isSafeInteger(p)||p>MAX_AUTOMATED_PIPS))return ui.notifications.warn("Targeted attack pool exceeds the automated limit; use manual attack.");
  const roll=decorateWild(await new Roll(playerWildFormula(p)).evaluate());
  const wild=roll.dice[0].results[0].result;
  if(onRoll)await onRoll();
  if(answer.hero)await actor.update({"system.hp":actor.system.hp-1});
  const esc=s=>escapeHTML(String(s));
- await roll.toMessage({speaker:ChatMessage.getSpeaker({actor}),flavor:`<div class="pota-chat"><b>${esc(label)} — ${fmt(p)}</b><div class="pota-wild">${wild===1?"Ω":wild}</div>${wild===1?"Complication":wild===6?"Advantage":"Wild Die"} · ${outcome(roll.total,answer.dn||null)}</div>`});
+ await roll.toMessage({speaker:ChatMessage.getSpeaker({actor}),flavor:`<div class="pota-chat"><b>${esc(label)} — ${fmt(p)}</b><div class="pota-wild">${wild===1?"Ω":wild}</div>${wild===1?"Complication":wild===6?"Advantage":"Wild Die"} · ${outcome(roll.total,answer.dn||null)}</div>`},mode);
+ let finalTotal=roll.total;
  if(actor.type!=="vehicle"&&explosionEligible(wild,roll.total,answer.dn)){
  const yes=await foundry.applications.api.DialogV2.confirm({window:{title:"Wild Die Advantage"},content:"Explode the Wild Die and gain 1 Hero Point? Additional sixes continue the chain."});
  if(yes){
@@ -68,16 +81,18 @@ async function rollActor(actor,base,label,onRoll=null){
  while(last===6){
  const extra=decorateWild(await new Roll("1d6["+playerDice().wild+"]").evaluate());
  last=extra.total;total+=last;
- await extra.toMessage({speaker:ChatMessage.getSpeaker({actor}),flavor:"Wild Die explosion · running total "+total});
+ await extra.toMessage({speaker:ChatMessage.getSpeaker({actor}),flavor:"Wild Die explosion · running total "+total},mode);
  }
  if(actor.type!=="vehicle")await actor.update({"system.hp":actor.system.hp+1});
- await ChatMessage.create({speaker:ChatMessage.getSpeaker({actor}),content:`Final exploded total: ${total} · ${outcome(total,answer.dn)}`});
+ finalTotal=total;
+ const data={speaker:ChatMessage.getSpeaker({actor}),content:`Final exploded total: ${total} · ${outcome(total,answer.dn)}`};
+ await ChatMessage.create(targeted?ChatMessage.applyMode(data,"gm"):data);
  }
  }
-
+ return {total:finalTotal,dn:answer.dn,stance:answer.stance,pool:p,wild};
 }
 class PotaActorSheet extends HandlebarsApplicationMixin(ActorSheetV2){
- static DEFAULT_OPTIONS={classes:["pota","sheet","actor"],position:{width:840,height:740},form:{submitOnChange:true,closeOnSubmit:false},actions:{switchTab:PotaActorSheet.switchTab,marketplace:PotaActorSheet.marketplace,psiResistance:PotaActorSheet.psiResistance,advancePsi:PotaActorSheet.advancePsi,advanceSpeech:PotaActorSheet.advanceSpeech,maintainPsi:PotaActorSheet.maintainPsi,purchaseAbility:PotaActorSheet.purchaseAbility,addMemento:PotaActorSheet.addMemento,portraitGallery:PotaActorSheet.portraitGallery,createCharacter:PotaActorSheet.createCharacter,installCompendiums:PotaActorSheet.installCompendiums,importArchetypes:PotaActorSheet.importArchetypes,choosePortrait:PotaActorSheet.choosePortrait,chooseToken:PotaActorSheet.chooseToken,copyPortrait:PotaActorSheet.copyPortrait,configureToken:PotaActorSheet.configureToken,browseEquipment:PotaActorSheet.browseEquipment,roll:PotaActorSheet.roll,addItem:PotaActorSheet.addItem,editItem:PotaActorSheet.editItem,deleteItem:PotaActorSheet.deleteItem,resolveDamage:PotaActorSheet.resolveDamage,resolveMental:PotaActorSheet.resolveMental,attack:PotaActorSheet.attack,weaponDamage:PotaActorSheet.weaponDamage,reload:PotaActorSheet.reload,resist:PotaActorSheet.resist,advance:PotaActorSheet.advance,baseline:PotaActorSheet.baseline,reward:PotaActorSheet.reward,fleshWound:PotaActorSheet.fleshWound,activatePsi:PotaActorSheet.activatePsi,endPsi:PotaActorSheet.endPsi,learnPsi:PotaActorSheet.learnPsi,recoverMental:PotaActorSheet.recoverMental,vehicleRoll:PotaActorSheet.vehicleRoll,vehicleHit:PotaActorSheet.vehicleHit,vehicleRepair:PotaActorSheet.vehicleRepair,vehicleScale:PotaActorSheet.vehicleScale,generateEncounter:PotaActorSheet.generateEncounter,quickDefeat:PotaActorSheet.quickDefeat,addNatural:PotaActorSheet.addNatural,importLibrary:PotaActorSheet.importLibrary}};
+ static DEFAULT_OPTIONS={classes:["pota","sheet","actor"],position:{width:840,height:740},form:{submitOnChange:true,closeOnSubmit:false},actions:{switchTab:PotaActorSheet.switchTab,marketplace:PotaActorSheet.marketplace,psiResistance:PotaActorSheet.psiResistance,advancePsi:PotaActorSheet.advancePsi,advanceSpeech:PotaActorSheet.advanceSpeech,maintainPsi:PotaActorSheet.maintainPsi,purchaseAbility:PotaActorSheet.purchaseAbility,addMemento:PotaActorSheet.addMemento,portraitGallery:PotaActorSheet.portraitGallery,createCharacter:PotaActorSheet.createCharacter,installCompendiums:PotaActorSheet.installCompendiums,importArchetypes:PotaActorSheet.importArchetypes,choosePortrait:PotaActorSheet.choosePortrait,chooseToken:PotaActorSheet.chooseToken,copyPortrait:PotaActorSheet.copyPortrait,configureToken:PotaActorSheet.configureToken,browseEquipment:PotaActorSheet.browseEquipment,roll:PotaActorSheet.roll,addItem:PotaActorSheet.addItem,editItem:PotaActorSheet.editItem,deleteItem:PotaActorSheet.deleteItem,resolveDamage:PotaActorSheet.resolveDamage,resolveMental:PotaActorSheet.resolveMental,attack:PotaActorSheet.attack,targetAttack:PotaActorSheet.targetAttack,reviewTargetedAttacks:PotaActorSheet.reviewTargetedAttacks,weaponDamage:PotaActorSheet.weaponDamage,reload:PotaActorSheet.reload,resist:PotaActorSheet.resist,advance:PotaActorSheet.advance,baseline:PotaActorSheet.baseline,reward:PotaActorSheet.reward,fleshWound:PotaActorSheet.fleshWound,activatePsi:PotaActorSheet.activatePsi,endPsi:PotaActorSheet.endPsi,learnPsi:PotaActorSheet.learnPsi,recoverMental:PotaActorSheet.recoverMental,vehicleRoll:PotaActorSheet.vehicleRoll,vehicleHit:PotaActorSheet.vehicleHit,vehicleRepair:PotaActorSheet.vehicleRepair,vehicleScale:PotaActorSheet.vehicleScale,generateEncounter:PotaActorSheet.generateEncounter,quickDefeat:PotaActorSheet.quickDefeat,addNatural:PotaActorSheet.addNatural,importLibrary:PotaActorSheet.importLibrary}};
  static PARTS={form:{template:"systems/pota-d6mv/templates/actor.hbs"}};
  async _prepareContext(options){
  const c=await super._prepareContext(options),a=this.document,s=a.system;
@@ -196,6 +211,32 @@ class PotaActorSheet extends HandlebarsApplicationMixin(ActorSheetV2){
  if(i.system.trackAmmo&&i.system.loaded<1)return ui.notifications.warn("Reload required.");
  await rollActor(a,a.system.attributes[k]+a.system.skills[key(i.system.attackSkill)]+armorModifier(k,key(i.system.attackSkill),equippedArmor(a)),i.name+" attack",async()=>{if(i.system.trackAmmo)await i.update({"system.loaded":consumeAmmo(i.system.loaded,1,true)});});
  }
+ static async targetAttack(event,target){
+ const a=this.document,i=a.items.get(target.dataset.id);
+ if(!a.isOwner||!i||i.type!=="weapon"||a.type==="vehicle")return ui.notifications.warn("You must own the attacking character and weapon.");
+ if(targetedInFlight.has(a.uuid))return;
+ targetedInFlight.add(a.uuid);
+ try{
+ const k=Object.keys(SKILLS).find(k=>SKILLS[k].some(n=>key(n)===key(i.system.attackSkill)));
+ if(!k)throw Error("Unknown attack skill.");
+ if(i.system.trackAmmo&&i.system.loaded<1)throw Error("Reload required.");
+ const selected=selectedTarget(game.user.targets,a),pips=damagePool(a,i);
+ const source={actorUuid:a.uuid,weaponUuid:i.uuid,name:a.name,weaponName:i.name};
+ const visibleDefense=game.user.isGM||selected.actor.testUserPermission(game.user,"OBSERVER");
+ const targeted={name:selected.ref.name,readied:visibleDefense?defenseDN(selected.actor,"readied"):null,surprised:visibleDefense?defenseDN(selected.actor,"surprised"):null};
+ const result=await rollActor(a,a.system.attributes[k]+a.system.skills[key(i.system.attackSkill)]+armorModifier(k,key(i.system.attackSkill),equippedArmor(a)),i.name+" · targeted attack",async()=>{
+ const token=await foundry.utils.fromUuid(selected.ref.uuid);
+ if(!matchesTarget(token,selected.ref)||token.actor.system.defeated||token.actor.system.injury==="dead")throw Error("The target changed before the attack. Select it again.");
+ if(!a.isOwner||a.items.get(i.id)?.uuid!==source.weaponUuid||damagePool(a,i)!==pips)throw Error("The attacker or weapon changed. Open a new attack.");
+ if(i.system.trackAmmo)await i.update({"system.loaded":consumeAmmo(i.system.loaded,1,true)});
+ },{targeted});
+ if(!result)return;
+ const request=createRequest({source,target:selected.ref,roll:result,pips});
+ await postTargetedRequest(a,request);
+ }catch(error){console.error("POTA targeted attack",error);ui.notifications.warn(error.message??String(error));}
+ finally{targetedInFlight.delete(a.uuid);}
+ }
+ static async reviewTargetedAttacks(){await reviewCombatQueue();}
  static async weaponDamage(event,target){
  const a=this.document,i=a.items.get(target.dataset.id);
  if(!i||a.type==="vehicle")return;
@@ -493,3 +534,5 @@ Hooks.once("diceSoNiceReady",async dice3d=>{
 });
 
 Hooks.on("updateActor",async(actor,changes)=>{const injury=foundry.utils.getProperty(changes,"system.injury");if(!game.users.activeGM?.isSelf||!injury||injury==="healthy"||actor.type==="vehicle")return;const updates=actor.items.filter(i=>i.type==="psiPower"&&i.system.psiActive).map(i=>({_id:i.id,"system.psiActive":false}));if(updates.length)await actor.updateEmbeddedDocuments("Item",updates);});
+
+Hooks.on("renderChatMessageHTML",renderTargetedRequest);

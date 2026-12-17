@@ -115,3 +115,8 @@
 .pota-portrait-gallery .pota-portrait-thumb {width:100%;aspect-ratio:1;display:grid;place-items:center;overflow:hidden;border-radius:4px;background:rgba(125,118,94,.13);font-size:11px}
 .pota-portrait-gallery .pota-portrait-thumb img {display:block;width:100%;height:100%;object-fit:cover}
 .pota-portrait-gallery .pota-portrait-choice.is-unavailable {opacity:.65}
+.pota-targeted-card {padding:8px 10px;border:1px solid #8e805e;border-left:4px solid #8e805e;border-radius:4px;background:rgba(142,128,94,.12)}
+.pota-targeted-card b {font-family:Georgia,serif;font-size:14px}
+.pota-targeted-card p,.pota-targeted-state p {margin:4px 0;overflow-wrap:anywhere}
+.pota-targeted-state {padding:4px 0;font-size:12px}
+.pota-targeted-state button {width:100%;min-height:30px;font-size:12px;font-weight:600}
