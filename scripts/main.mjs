@@ -10,6 +10,7 @@ import {equipmentCatalog} from "./equipment-catalog.mjs";
 import {items as starterItems,characters as starterCharacters,missingRecords} from "./library.mjs";
 import {wildFormula,wildStatus,wildLabel,explosionEligible,diceThemes,selectedDice} from "./dice.mjs";
 import {diceSoNice,postRoll} from "./dsn.mjs";
+import {renderWildDice} from "./dice-chat.mjs";
 import {budgets,profiles,generateNPC,quickDefeat} from "./npc.mjs";
 import {vehicleDefenses,resistance,maneuverPool,pursuitPool,repairDN,hitLocations,componentPenalty,repairDifficulty} from "./vehicles.mjs";
 import {scalePools} from "./combat.mjs";
@@ -526,7 +527,9 @@ Hooks.once("init",()=>{
 });
 
 Hooks.once("diceSoNiceReady",dice3d=>{void diceSoNice.initialize(dice3d);});
+Hooks.once("ready",()=>diceSoNice.watchReadiness());
 
 Hooks.on("updateActor",async(actor,changes)=>{const injury=foundry.utils.getProperty(changes,"system.injury");if(!game.users.activeGM?.isSelf||!injury||injury==="healthy"||actor.type==="vehicle")return;const updates=actor.items.filter(i=>i.type==="psiPower"&&i.system.psiActive).map(i=>({_id:i.id,"system.psiActive":false}));if(updates.length)await actor.updateEmbeddedDocuments("Item",updates);});
 
 Hooks.on("renderChatMessageHTML",renderTargetedRequest);
+Hooks.on("renderChatMessageHTML",renderWildDice);
