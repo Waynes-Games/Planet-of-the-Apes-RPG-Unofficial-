@@ -120,3 +120,13 @@
 .pota-targeted-card p,.pota-targeted-state p {margin:4px 0;overflow-wrap:anywhere}
 .pota-targeted-state {padding:4px 0;font-size:12px}
 .pota-targeted-state button {width:100%;min-height:30px;font-size:12px;font-weight:600}
+
+/* Asset-free Wild Die and standard-dice results. Use only the allowlisted
+   palette values assigned by the guarded chat render hook. */
+.pota-dice-display {display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-start;padding:6px 7px;margin:4px 0 6px;background:rgba(105,88,56,.13);border:1px solid rgba(105,88,56,.36);border-radius:5px}
+.pota-dice-group {display:flex;flex-direction:column;gap:3px;min-width:0;max-width:100%}
+.pota-dice-label {font-size:11px;font-weight:600;line-height:1.2}
+.pota-dice-faces {display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.pota-die {display:inline-grid;place-items:center;box-sizing:border-box;width:27px;height:27px;flex:0 0 27px;background:var(--pota-die-bg,#e9dec3);color:var(--pota-die-fg,#493b29);border:1px solid rgba(0,0,0,.36);border-radius:5px;font-size:16px;font-weight:700;line-height:1;box-shadow:inset 0 1px 2px rgba(255,255,255,.22),0 1px 1px rgba(0,0,0,.22)}
+.pota-die-wild {outline:1px solid currentColor;outline-offset:-4px}
+.pota-dice-more {font-size:10px;line-height:1.25}
