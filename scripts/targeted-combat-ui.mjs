@@ -1,3 +1,4 @@
+import {postRoll} from "./dsn.mjs";
 import {fmt} from "./rules.mjs";
 import {MAX_AUTOMATED_PIPS,attackResult,damagePool,damagePlan,defenseDN,defeatPlan,matchesTarget,plainFormula,reviewedHit,sameRequest,sameSnapshot,targetSnapshot,validRequest,commitResolution} from "./targeted-combat.mjs";
 
@@ -111,8 +112,8 @@ export async function resolveTargetedRequest(id){
    // Save both totals before posting so a lost message cannot cause them to reroll.
    request={...request,resolution:{method:"injury",damage:damage.total,resistance:resist.total}};
    await mark(id,request);
-   await damage.toMessage({speaker:ChatMessage.getSpeaker({actor:attacker}),flavor:"Targeted weapon damage — "+fmt(request.damagePips)},{messageMode:mode});
-   await resist.toMessage({speaker:ChatMessage.getSpeaker({actor}),flavor:"Physical resistance — "+fmt(resistPips)},{messageMode:mode});
+   await postRoll(damage,{speaker:ChatMessage.getSpeaker({actor:attacker}),flavor:"Targeted weapon damage — "+fmt(request.damagePips)},{messageMode:mode});
+   await postRoll(resist,{speaker:ChatMessage.getSpeaker({actor}),flavor:"Physical resistance — "+fmt(resistPips)},{messageMode:mode});
    const selection=await captureInjury(request,before,damage.total,resist.total);
    if(!selection?.apply){await mark(id,{...request,status:"declined"});return;}
    plan=damagePlan(before,damage.total,resist.total,{fleshWound:selection.flesh});

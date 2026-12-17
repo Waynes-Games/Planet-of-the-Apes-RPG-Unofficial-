@@ -24,13 +24,24 @@ export function selectedDice(wild,standard){
 export const OMEGA_SYSTEM="pota-omega";
 export const omegaLabels=["Ω","2","3","4","5","6"];
 export async function registerOmega(dice3d,DiceSystem){
- dice3d.addSystem(new DiceSystem(OMEGA_SYSTEM,"Planet of the Apes — Omega","default","Planet of the Apes"));
- dice3d.addDicePreset({type:"d6",labels:[...omegaLabels],system:OMEGA_SYSTEM,font:"Arial"},"d6");
+ await dice3d.addSystem(new DiceSystem(OMEGA_SYSTEM,"Planet of the Apes — Omega","default","Planet of the Apes"));
+ await dice3d.addDicePreset({type:"d6",labels:[...omegaLabels],system:OMEGA_SYSTEM,font:"Arial"});
+}
+// Inline, texture-free appearance avoids requiring themed texture assets and
+// keeps the Wild Die distinct even when a named colorset did not register.
+function appearance(theme,system){
+ const [, ,background,foreground]=diceThemes.find(t=>t[0]===theme);
+ return {colorset:"custom",background,foreground,outline:"none",edge:background,texture:"none",material:"plastic",font:"Arial",system};
 }
 export function applyOmegaAppearance(roll,colors,enabled=true){
  const [wild,...normal]=roll.dice;
  if(!wild)return roll;
- wild.options.appearance={...wild.options.appearance,colorset:colors.wild,...(enabled?{system:OMEGA_SYSTEM}:{})};
- for(const die of normal)die.options.appearance={...die.options.appearance,colorset:colors.standard,system:"standard"};
+ const chosen=selectedDice(colors.wild,colors.standard);
+ wild.options??={};
+ wild.options.appearance={...wild.options.appearance,...appearance(chosen.wild,enabled?OMEGA_SYSTEM:"standard")};
+ for(const die of normal){
+  die.options??={};
+  die.options.appearance={...die.options.appearance,...appearance(chosen.standard,"standard")};
+ }
  return roll;
 }

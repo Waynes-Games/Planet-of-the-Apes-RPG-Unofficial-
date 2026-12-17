@@ -79,6 +79,14 @@ try{
  reset();const m9=message("msg9",req());answers=[()=>{game.user=player;return approve}];await resolveTargetedRequest(m9.id);assert.equal(m9.flag.status,"pending");assert.equal(writes.length,0);
  reset();const m10=message("msg10",req());answers=[approve,{apply:true,flesh:false}];rolls=[20,10];const update=target.update;target.update=async()=>{throw Error("write failed")};await resolveTargetedRequest(m10.id);target.update=update;assert.equal(m10.flag.status,"needsReview");
  reset();const m11=message("msg11",req());answers=[approve,{apply:true,flesh:false}];rolls=[20,10];const results=await Promise.all([resolveTargetedRequest(m11.id),resolveTargetedRequest(m11.id)]);assert.equal(writes.length,1);assert.equal(m11.flag.status,"applied");
+ // DSN active but never ready: damage and resistance each retain GM mode,
+ // persist with the skip flag, and continue to the once-only injury commit.
+ reset();game.modules=new Map([["dice-so-nice",{active:true}]]);
+ game.dice3d={animateRoll(){throw Error("must not animate before ready")}};
+ const m13=message("msg13",req());answers=[approve,{apply:true,flesh:false}];rolls=[20,10];
+ await resolveTargetedRequest(m13.id);assert.equal(m13.flag.status,"applied");assert.equal(writes.length,1);
+ assert.equal(created.length,2);assert.ok(created.every(m=>m.data.flags["dice-so-nice"].skip===true));
+ delete game.modules;delete game.dice3d;
  // The render hook creates GM-only controls; no arbitrary HTML provided by chat flags is executed.
  function element(){return {children:[],append(child){this.children.push(child)},addEventListener(event,fn){this.handler=fn},querySelector(){return null}}}
  function root(){const r=element();r.ownerDocument={createElement:()=>element()};return r}
