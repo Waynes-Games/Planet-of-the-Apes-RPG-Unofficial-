@@ -1,39 +1,154 @@
-<section class="pota-body">
-<header><h1>PLANET OF THE APES</h1><button type="button" data-action="createCharacter">Create new character</button><button type="button" data-action="importArchetypes">Import character library (GM)</button><button type="button" data-action="installCompendiums">Install compendiums (GM)</button><div class="pota-artwork"><div><button type="button" data-action="choosePortrait" title="Select character portrait"><img src="{{actor.img}}" alt="Actor portrait"></button><small>Portrait</small><button type="button" data-action="portraitGallery">Portrait gallery</button></div><div><button type="button" data-action="chooseToken" title="Select prototype token artwork"><img src="{{actor.prototypeToken.texture.src}}" alt="Token artwork"></button><small>Token</small></div><div class="pota-artwork-controls"><input name="name" value="{{actor.name}}"><button type="button" data-action="copyPortrait">Copy portrait to token</button><button type="button" data-action="configureToken">Configure prototype token</button></div></div></header>
-{{#if vehicle}}
-<h2>Vehicle record</h2>
-<p>Static VSM {{vehicleDefense.stationary}} · Mobile VSM {{vehicleDefense.mobile}}</p>
-<button type="button" data-action="vehicleRoll" data-mode="maneuver">Maneuver</button>
-<button type="button" data-action="vehicleRoll" data-mode="pursuit">Pursuit</button>
-<button type="button" data-action="vehicleRoll" data-mode="resistance">Resistance</button>
-<button type="button" data-action="vehicleScale">Scale resistance</button>
-<button type="button" data-action="vehicleHit">Roll hit location</button>
-<button type="button" data-action="vehicleRepair">Confirm repair</button>
-<label>Drive damage (pips)<input type="number" name="system.driveDamage" value="{{system.driveDamage}}"></label>
-<label>Control damage (pips)<input type="number" name="system.controlDamage" value="{{system.controlDamage}}"></label>
-<label>Armor damage (pips)<input type="number" name="system.armorDamage" value="{{system.armorDamage}}"></label>
-<label>Frame damage (pips)<input type="number" name="system.frameDamage" value="{{system.frameDamage}}"></label>
-<label>Weapon disabled<input type="checkbox" name="system.weaponDisabled" {{checked system.weaponDisabled}}></label>
-<label>Crew<input type="number" name="system.crew" value="{{system.crew}}"></label>
-<label>Passengers<input type="number" name="system.passengers" value="{{system.passengers}}"></label>
-<label>Crew assignments<textarea name="system.crewNotes">{{system.crewNotes}}</textarea></label>
-<label>Cargo<input name="system.cargo" value="{{system.cargo}}"></label>
-<label>Supply<input name="system.supply" value="{{system.supply}}"></label><p>Last damage result: {{system.damageLevel}}</p><button type="button" data-action="resolveDamage">Resolve vehicle damage</button>
-<label>Frame (pips)<input type="number" name="system.frame" value="{{system.frame}}"></label>
-<label>Armor (pips)<input type="number" name="system.armor" value="{{system.armor}}"></label>
-<label>Maneuverability (pips)<input type="number" name="system.maneuver" value="{{system.maneuver}}"></label>
-<label>Speed (pips)<input type="number" name="system.speed" value="{{system.speed}}"></label>
-<label>Scale<input name="system.scale" value="{{system.scale}}"></label>
-{{else}}
-<div class="pota-grid"><label>Species<input name="system.species" value="{{system.species}}"></label><label>Hero Points<input type="number" name="system.hp" value="{{system.hp}}"></label><label>XP<input type="number" name="system.xp" value="{{system.xp}}"></label></div>
-<p>Surprised {{defenses.surprised}} · Readied {{defenses.readied}} · Psyche {{defenses.psyche}} · ARM {{armor}} · Armor penalty {{armorPenalty}}D (applied to affected rolls)</p>
-{{#if armorOver}}<p>Warning: equipped armor exceeds STR.</p>{{/if}}<button type="button" data-action="resist">Roll physical resistance</button><p>Enter die codes in pips: 3D+1 = 10.</p>
-<div class="pota-grid">{{#each groups}}<fieldset><legend>{{label}}</legend><div class="pota-line"><input type="number" min="0" name="system.attributes.{{k}}" value="{{value}}"><button type="button" data-action="roll" data-pool="{{rollPool}}" data-label="{{label}}">{{code}}</button></div>
-{{#each skills}}<div class="pota-line"><span>{{name}}</span><input type="number" min="0" name="system.skills.{{key}}" value="{{value}}"><button type="button" data-action="roll" data-pool="{{sum}}" data-label="{{name}}">{{code}}</button></div>{{/each}}</fieldset>{{/each}}</div>
-<button type="button" data-action="resolveDamage">Resolve physical damage</button><button type="button" data-action="resolveMental">Resolve mental attack</button><label>Mental trauma<input name="system.trauma" value="{{system.trauma}}"></label><h2>PSI Skills (pips)</h2><button type="button" data-action="psiResistance">Resist PSI power</button><label>Divine<input type="number" name="system.psi.div" value="{{system.psi.div}}"></label><label>Manipulate<input type="number" name="system.psi.man" value="{{system.psi.man}}"></label><label>Transmogrify<input type="number" name="system.psi.tra" value="{{system.psi.tra}}"></label><button type="button" data-action="advancePsi">Improve PSI (LG)</button><button type="button" data-action="learnPsi">Learn PSI Skill (LG)</button><button type="button" data-action="recoverMental">Confirm mental recovery</button><h2>Advancement</h2><label>Culture (tribalHuman / astronaut / ape / mutant)<input name="system.culture" value="{{system.culture}}"></label><p>Speech level (0 mute, 1 babble, 2 mimicry, 3 full): {{system.speechLevel}}</p><button type="button" data-action="advanceSpeech">Improve speech (LG)</button><button type="button" data-action="purchaseAbility">Purchase Remarkable Ability (LG)</button><button type="button" data-action="addMemento">Record personal memento</button><button type="button" data-action="baseline">Record creation baseline (LG)</button><button type="button" data-action="advance">Advance one pip (LG)</button><button type="button" data-action="reward">Award XP / HP (LG)</button><details><summary>Advancement history</summary>{{#each system.history}}<p>{{this}}</p>{{/each}}</details><label>Injury<input name="system.injury" value="{{system.injury}}"></label>
-<label>Motive<input name="system.motive" value="{{system.motive}}"></label><label>Quirk<input name="system.quirk" value="{{system.quirk}}"></label>
-{{/if}}
-<button type="button" data-action="importLibrary">Import starter library (LG)</button><button type="button" data-action="generateEncounter">Generate encounter actors (LG)</button>{{#unless vehicle}}<label>NPC category<input name="system.category" value="{{system.category}}"></label><label>Defeated<input type="checkbox" name="system.defeated" {{checked system.defeated}}></label><button type="button" data-action="quickDefeat">Confirm Cannon Fodder defeat (LG)</button><button type="button" data-action="addNatural">Add natural attack</button>{{/unless}}<h2>Inventory {{#unless vehicle}}<label>Gridgens (0.01 = 1 frailin)<input type="number" min="0" step="0.01" name="system.currency" value="{{system.currency}}"></label><button type="button" data-action="marketplace">Marketplace</button>{{/unless}} <button type="button" data-action="browseEquipment">Browse equipment catalog</button> <button type="button" data-action="addItem">Add item</button></h2>
-{{#each items}}<div class="pota-line" data-item-id="{{id}}"><span>{{name}} ({{type}}) ×{{quantity}} {{#if equipped}}Equipped{{/if}}</span>{{#if psiPower}}<button type="button" data-action="activatePsi" data-id="{{id}}">Activate PSI</button>{{#if psiActive}}<span>Maintained (one Basic Action per round)</span><button type="button" data-action="maintainPsi" data-id="{{id}}">Maintain this round</button><button type="button" data-action="endPsi" data-id="{{id}}">End power</button>{{/if}}{{/if}}{{#if weapon}}<button type="button" data-action="attack" data-id="{{id}}">Attack</button><button type="button" data-action="weaponDamage" data-id="{{id}}">Damage</button>{{#if trackAmmo}}<span>{{loaded}}/{{capacity}} · Reserve {{reserve}}</span><button type="button" data-action="reload" data-id="{{id}}">Reload</button>{{/if}}{{/if}}<button type="button" data-action="editItem" data-id="{{id}}">Edit</button><button type="button" data-action="deleteItem" data-id="{{id}}">Remove</button></div>{{/each}}
-<label>Notes<textarea name="system.notes">{{system.notes}}</textarea></label>
+<section class="pota-body pota-sheet pota-accent-{{accent}}">
+  <header class="pota-identity">
+    <button type="button" class="pota-portrait" data-action="choosePortrait" title="Select character portrait"><img src="{{actor.img}}" alt="Actor portrait"></button>
+    <div class="pota-identity-main">
+      <div class="pota-kicker">{{#if vehicle}}Vehicle record{{else}}{{actor.type}} record{{/if}}</div>
+      <input class="pota-name" name="name" value="{{actor.name}}" aria-label="Actor name">
+      {{#if vehicle}}
+        <div class="pota-status"><span><small>Static VSM</small><strong>{{vehicleDefense.stationary}}</strong></span><span><small>Mobile VSM</small><strong>{{vehicleDefense.mobile}}</strong></span><span><small>Damage</small><strong>{{system.damageLevel}}</strong></span></div>
+      {{else}}
+        <div class="pota-status"><span><small>Hero Points</small><strong>{{system.hp}}</strong></span><span><small>XP</small><strong>{{system.xp}}</strong></span><span><small>Injury</small><strong>{{system.injury}}</strong></span><span><small>Trauma</small><strong>{{system.trauma}}</strong></span></div>
+      {{/if}}
+    </div>
+    <button type="button" class="pota-secondary pota-create" data-action="createCharacter">Create new character</button>
+  </header>
+  <nav class="pota-tabs" aria-label="Actor sheet sections">
+    {{#each tabs}}<button type="button" data-action="switchTab" data-sheet-tab="{{id}}" aria-pressed="{{#if active}}true{{else}}false{{/if}}">{{label}}</button>{{/each}}
+  </nav>
+  <div class="pota-sheet-content">
+    <section class="pota-panel" data-sheet-panel="overview" {{#unless activeTabs.overview}}hidden{{/unless}} aria-label="Overview">
+      {{#if vehicle}}
+        <h2>Vehicle specifications</h2>
+        <div class="pota-fields">
+          <label>Frame (pips)<input type="number" name="system.frame" value="{{system.frame}}"></label>
+          <label>Armor (pips)<input type="number" name="system.armor" value="{{system.armor}}"></label>
+          <label>Maneuverability (pips)<input type="number" name="system.maneuver" value="{{system.maneuver}}"></label>
+          <label>Speed (pips)<input type="number" name="system.speed" value="{{system.speed}}"></label>
+          <label>Scale<input name="system.scale" value="{{system.scale}}"></label>
+        </div>
+        <h2>Vehicle actions</h2>
+        <div class="pota-actions">
+          <button type="button" data-action="vehicleRoll" data-mode="maneuver">Maneuver</button>
+          <button type="button" data-action="vehicleRoll" data-mode="pursuit">Pursuit</button>
+          <button type="button" data-action="vehicleRoll" data-mode="resistance">Resistance</button>
+          <button type="button" data-action="vehicleScale">Scale resistance</button>
+        </div>
+      {{else}}
+        <h2>Character details</h2>
+        <div class="pota-fields">
+          <label>Species<input name="system.species" value="{{system.species}}"></label>
+          <label>Hero Points<input type="number" name="system.hp" value="{{system.hp}}"></label>
+          <label>XP<input type="number" name="system.xp" value="{{system.xp}}"></label>
+          <label>Injury<input name="system.injury" value="{{system.injury}}"></label>
+          <label>Mental trauma<input name="system.trauma" value="{{system.trauma}}"></label>
+          <label>Culture<input name="system.culture" value="{{system.culture}}" placeholder="tribalHuman / astronaut / ape / mutant"></label>
+          <label>Motive<input name="system.motive" value="{{system.motive}}"></label>
+          <label>Quirk<input name="system.quirk" value="{{system.quirk}}"></label>
+          <label>NPC category<input name="system.category" value="{{system.category}}"></label><label class="pota-check">Defeated<input type="checkbox" name="system.defeated" {{checked system.defeated}}></label>
+        </div>
+        <h2>Defense &amp; resistance</h2>
+        <div class="pota-defenses">
+          <span><small>Surprised</small><strong>{{defenses.surprised}}</strong></span>
+          <span><small>Readied</small><strong>{{defenses.readied}}</strong></span>
+          <span><small>Psyche</small><strong>{{defenses.psyche}}</strong></span>
+          <span><small>ARM</small><strong>{{armor}}</strong></span>
+          <span><small>Armor penalty</small><strong>{{armorPenalty}}D</strong></span>
+        </div>
+        {{#if armorOver}}<p class="pota-warning">Equipped armor exceeds STR.</p>{{/if}}
+        <div class="pota-actions">
+          <button type="button" data-action="resist">Roll physical resistance</button>
+          <button type="button" data-action="resolveDamage">Resolve physical damage</button>
+          <button type="button" data-action="resolveMental">Resolve mental attack</button>
+        </div>
+      {{/if}}
+      <h2>Artwork &amp; token</h2>
+      <div class="pota-artwork">
+        <div><button type="button" data-action="chooseToken" title="Select prototype token artwork"><img src="{{actor.prototypeToken.texture.src}}" alt="Token artwork"></button><small>Prototype token</small></div>
+        <div class="pota-artwork-controls">
+          {{#unless vehicle}}<button type="button" data-action="portraitGallery">Portrait gallery</button>{{/unless}}
+          <button type="button" data-action="copyPortrait">Copy portrait to token</button>
+          <button type="button" data-action="configureToken">Configure prototype token</button>
+        </div>
+      </div>
+    </section>
+    {{#if vehicle}}
+    <section class="pota-panel" data-sheet-panel="damage" {{#unless activeTabs.damage}}hidden{{/unless}} aria-label="Damage and repair">
+      <h2>Component damage</h2>
+      <div class="pota-fields">
+        <label>Drive damage (pips)<input type="number" name="system.driveDamage" value="{{system.driveDamage}}"></label>
+        <label>Control damage (pips)<input type="number" name="system.controlDamage" value="{{system.controlDamage}}"></label>
+        <label>Armor damage (pips)<input type="number" name="system.armorDamage" value="{{system.armorDamage}}"></label>
+        <label>Frame damage (pips)<input type="number" name="system.frameDamage" value="{{system.frameDamage}}"></label>
+        <label class="pota-check">Weapon disabled<input type="checkbox" name="system.weaponDisabled" {{checked system.weaponDisabled}}></label>
+      </div>
+      <p>Last damage result: <strong>{{system.damageLevel}}</strong></p>
+      <div class="pota-actions">
+        <button type="button" data-action="resolveDamage">Resolve vehicle damage</button>
+        <button type="button" data-action="vehicleHit">Roll hit location</button>
+        <button type="button" data-action="vehicleRepair">Confirm repair</button>
+      </div>
+    </section>
+    {{else}}
+    <section class="pota-panel" data-sheet-panel="skills" {{#unless activeTabs.skills}}hidden{{/unless}} aria-label="Attributes and skills">
+      <h2>Attributes &amp; Skills</h2><p class="pota-help">Enter die codes in pips: 3D+1 = 10. Roll buttons use the combined pool, including affected armor penalties.</p>
+      <div class="pota-grid">
+        {{#each groups}}<fieldset class="pota-skill-group"><legend>{{label}}</legend>
+          <div class="pota-line pota-attribute-line"><span>Attribute</span><input type="number" min="0" name="system.attributes.{{k}}" value="{{value}}" aria-label="{{label}} pips"><button type="button" data-action="roll" data-pool="{{rollPool}}" data-label="{{label}}">{{code}}</button></div>
+          {{#each skills}}<div class="pota-line"><span>{{name}}</span><input type="number" min="0" name="system.skills.{{key}}" value="{{value}}" aria-label="{{name}} pips"><button type="button" data-action="roll" data-pool="{{sum}}" data-label="{{name}}">{{code}}</button></div>{{/each}}
+        </fieldset>{{/each}}
+      </div>
+    </section>
+    <section class="pota-panel" data-sheet-panel="psi" {{#unless activeTabs.psi}}hidden{{/unless}} aria-label="PSI">
+      <h2>PSI Skills (pips)</h2>
+      <div class="pota-fields">
+        <label>Divine<input type="number" name="system.psi.div" value="{{system.psi.div}}"></label>
+        <label>Manipulate<input type="number" name="system.psi.man" value="{{system.psi.man}}"></label>
+        <label>Transmogrify<input type="number" name="system.psi.tra" value="{{system.psi.tra}}"></label>
+      </div>
+      <div class="pota-actions">
+        <button type="button" data-action="psiResistance">Resist PSI power</button>
+        <button type="button" data-action="recoverMental">Confirm mental recovery</button>
+        {{#if gm}}<button type="button" data-action="learnPsi">Learn PSI Skill (LG)</button><button type="button" data-action="advancePsi">Improve PSI (LG)</button>{{/if}}
+      </div>
+      <p class="pota-help">Open Inventory → PSI Powers to activate and manage powers.</p>
+    </section>
+    <section class="pota-panel" data-sheet-panel="advancement" {{#unless activeTabs.advancement}}hidden{{/unless}} aria-label="Advancement">
+      <h2>Character advancement</h2>
+      <p>Speech level (0 mute, 1 babble, 2 mimicry, 3 full): <strong>{{system.speechLevel}}</strong></p>
+      <div class="pota-actions"><button type="button" data-action="addMemento">Record personal memento</button>
+        {{#if gm}}<button type="button" data-action="advanceSpeech">Improve speech (LG)</button><button type="button" data-action="purchaseAbility">Purchase Remarkable Ability (LG)</button><button type="button" data-action="baseline">Record creation baseline (LG)</button><button type="button" data-action="advance">Advance one pip (LG)</button><button type="button" data-action="reward">Award XP / HP (LG)</button>{{/if}}
+      </div>
+      <details class="pota-history"><summary>Advancement history</summary>{{#each system.history}}<p>{{this}}</p>{{else}}<p>No recorded advancement.</p>{{/each}}</details>
+    </section>
+    {{/if}}
+    <section class="pota-panel" data-sheet-panel="inventory" {{#unless activeTabs.inventory}}hidden{{/unless}} aria-label="Inventory">
+      <div class="pota-section-heading"><h2>Inventory</h2>{{#unless vehicle}}<label class="pota-currency">Gridgens (0.01 = 1 frailin)<input type="number" min="0" step="0.01" name="system.currency" value="{{system.currency}}"></label>{{/unless}}</div>
+      <div class="pota-actions">
+        {{#unless vehicle}}<button type="button" data-action="marketplace">Marketplace</button><button type="button" data-action="addNatural">Add natural attack</button>{{/unless}}
+        <button type="button" data-action="browseEquipment">Browse equipment catalog</button><button type="button" data-action="addItem">Add item</button>
+      </div>
+      {{#each inventoryGroups}}<section class="pota-inventory-group"><h3>{{label}} <small>{{items.length}}</small></h3>
+        {{#each items}}<div class="pota-inventory-row" data-item-id="{{id}}">
+          <div class="pota-item-title"><img src="{{img}}" alt=""><div><strong>{{name}}</strong><small>Quantity {{quantity}}{{#if equipped}} · Equipped{{/if}}</small></div></div>
+          <div class="pota-item-actions">
+            {{#if psiPower}}<button type="button" data-action="activatePsi" data-id="{{id}}">Activate PSI</button>{{#if psiActive}}<span class="pota-maintained">Maintained (one Basic Action per round)</span><button type="button" data-action="maintainPsi" data-id="{{id}}">Maintain this round</button><button type="button" data-action="endPsi" data-id="{{id}}">End power</button>{{/if}}{{/if}}
+            {{#if weapon}}<button type="button" data-action="attack" data-id="{{id}}">Attack</button><button type="button" data-action="weaponDamage" data-id="{{id}}">Damage</button>{{#if trackAmmo}}<span class="pota-ammo">{{loaded}}/{{capacity}} · Reserve {{reserve}}</span><button type="button" data-action="reload" data-id="{{id}}">Reload</button>{{/if}}{{/if}}
+            <button type="button" class="pota-secondary" data-action="editItem" data-id="{{id}}">Edit</button><button type="button" class="pota-danger" data-action="deleteItem" data-id="{{id}}">Remove</button>
+          </div>
+        </div>{{/each}}
+      </section>{{else}}<p class="pota-empty">No items recorded. Add an item or browse the catalog.</p>{{/each}}
+    </section>
+    <section class="pota-panel" data-sheet-panel="notes" {{#unless activeTabs.notes}}hidden{{/unless}} aria-label="Notes">
+      {{#if vehicle}}<h2>Crew &amp; cargo</h2><div class="pota-fields">
+        <label>Crew<input type="number" name="system.crew" value="{{system.crew}}"></label><label>Passengers<input type="number" name="system.passengers" value="{{system.passengers}}"></label>
+        <label>Cargo<input name="system.cargo" value="{{system.cargo}}"></label><label>Supply<input name="system.supply" value="{{system.supply}}"></label>
+      </div><label>Crew assignments<textarea name="system.crewNotes">{{system.crewNotes}}</textarea></label>{{/if}}
+      <h2>Notes</h2><label class="pota-notes-label"><textarea name="system.notes" aria-label="Notes">{{system.notes}}</textarea></label>
+    </section>
+    {{#if gm}}<section class="pota-panel" data-sheet-panel="management" {{#unless activeTabs.management}}hidden{{/unless}} aria-label="Lawgiver controls">
+      <h2>Lawgiver controls</h2>
+      <div class="pota-actions"><button type="button" data-action="importArchetypes">Import character library (GM)</button><button type="button" data-action="installCompendiums">Install compendiums (GM)</button><button type="button" data-action="importLibrary">Import starter library (LG)</button><button type="button" data-action="generateEncounter">Generate encounter actors (LG)</button></div>
+      {{#unless vehicle}}<h2>Encounter state</h2><div class="pota-actions"><button type="button" data-action="quickDefeat">Confirm Cannon Fodder defeat (LG)</button></div>{{/unless}}
+    </section>{{/if}}
+  </div>
 </section>

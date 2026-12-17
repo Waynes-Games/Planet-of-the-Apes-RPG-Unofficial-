@@ -1,3 +1,4 @@
+import {sheetTabs,actorAccent,inventoryGroups,itemTypeLabel,activateSheetTab} from "./sheet-ui.mjs";
 import {purchase,multipliers,purchasedUnits} from "./economy.mjs";
 import {portraitOptions} from "./portraits.mjs";
 import {buildCharacter,skillKeys} from "./creation.mjs";
@@ -76,13 +77,18 @@ async function rollActor(actor,base,label,onRoll=null){
 
 }
 class PotaActorSheet extends HandlebarsApplicationMixin(ActorSheetV2){
- static DEFAULT_OPTIONS={classes:["pota","sheet","actor"],position:{width:760,height:740},form:{submitOnChange:true,closeOnSubmit:false},actions:{marketplace:PotaActorSheet.marketplace,psiResistance:PotaActorSheet.psiResistance,advancePsi:PotaActorSheet.advancePsi,advanceSpeech:PotaActorSheet.advanceSpeech,maintainPsi:PotaActorSheet.maintainPsi,purchaseAbility:PotaActorSheet.purchaseAbility,addMemento:PotaActorSheet.addMemento,portraitGallery:PotaActorSheet.portraitGallery,createCharacter:PotaActorSheet.createCharacter,installCompendiums:PotaActorSheet.installCompendiums,importArchetypes:PotaActorSheet.importArchetypes,choosePortrait:PotaActorSheet.choosePortrait,chooseToken:PotaActorSheet.chooseToken,copyPortrait:PotaActorSheet.copyPortrait,configureToken:PotaActorSheet.configureToken,browseEquipment:PotaActorSheet.browseEquipment,roll:PotaActorSheet.roll,addItem:PotaActorSheet.addItem,editItem:PotaActorSheet.editItem,deleteItem:PotaActorSheet.deleteItem,resolveDamage:PotaActorSheet.resolveDamage,resolveMental:PotaActorSheet.resolveMental,attack:PotaActorSheet.attack,weaponDamage:PotaActorSheet.weaponDamage,reload:PotaActorSheet.reload,resist:PotaActorSheet.resist,advance:PotaActorSheet.advance,baseline:PotaActorSheet.baseline,reward:PotaActorSheet.reward,fleshWound:PotaActorSheet.fleshWound,activatePsi:PotaActorSheet.activatePsi,endPsi:PotaActorSheet.endPsi,learnPsi:PotaActorSheet.learnPsi,recoverMental:PotaActorSheet.recoverMental,vehicleRoll:PotaActorSheet.vehicleRoll,vehicleHit:PotaActorSheet.vehicleHit,vehicleRepair:PotaActorSheet.vehicleRepair,vehicleScale:PotaActorSheet.vehicleScale,generateEncounter:PotaActorSheet.generateEncounter,quickDefeat:PotaActorSheet.quickDefeat,addNatural:PotaActorSheet.addNatural,importLibrary:PotaActorSheet.importLibrary}};
+ static DEFAULT_OPTIONS={classes:["pota","sheet","actor"],position:{width:840,height:740},form:{submitOnChange:true,closeOnSubmit:false},actions:{switchTab:PotaActorSheet.switchTab,marketplace:PotaActorSheet.marketplace,psiResistance:PotaActorSheet.psiResistance,advancePsi:PotaActorSheet.advancePsi,advanceSpeech:PotaActorSheet.advanceSpeech,maintainPsi:PotaActorSheet.maintainPsi,purchaseAbility:PotaActorSheet.purchaseAbility,addMemento:PotaActorSheet.addMemento,portraitGallery:PotaActorSheet.portraitGallery,createCharacter:PotaActorSheet.createCharacter,installCompendiums:PotaActorSheet.installCompendiums,importArchetypes:PotaActorSheet.importArchetypes,choosePortrait:PotaActorSheet.choosePortrait,chooseToken:PotaActorSheet.chooseToken,copyPortrait:PotaActorSheet.copyPortrait,configureToken:PotaActorSheet.configureToken,browseEquipment:PotaActorSheet.browseEquipment,roll:PotaActorSheet.roll,addItem:PotaActorSheet.addItem,editItem:PotaActorSheet.editItem,deleteItem:PotaActorSheet.deleteItem,resolveDamage:PotaActorSheet.resolveDamage,resolveMental:PotaActorSheet.resolveMental,attack:PotaActorSheet.attack,weaponDamage:PotaActorSheet.weaponDamage,reload:PotaActorSheet.reload,resist:PotaActorSheet.resist,advance:PotaActorSheet.advance,baseline:PotaActorSheet.baseline,reward:PotaActorSheet.reward,fleshWound:PotaActorSheet.fleshWound,activatePsi:PotaActorSheet.activatePsi,endPsi:PotaActorSheet.endPsi,learnPsi:PotaActorSheet.learnPsi,recoverMental:PotaActorSheet.recoverMental,vehicleRoll:PotaActorSheet.vehicleRoll,vehicleHit:PotaActorSheet.vehicleHit,vehicleRepair:PotaActorSheet.vehicleRepair,vehicleScale:PotaActorSheet.vehicleScale,generateEncounter:PotaActorSheet.generateEncounter,quickDefeat:PotaActorSheet.quickDefeat,addNatural:PotaActorSheet.addNatural,importLibrary:PotaActorSheet.importLibrary}};
  static PARTS={form:{template:"systems/pota-d6mv/templates/actor.hbs"}};
  async _prepareContext(options){
  const c=await super._prepareContext(options),a=this.document,s=a.system;
  const vehicle=a.type==="vehicle";
  const armor=a.items.filter(i=>i.type==="armor"&&i.system.equipped).reduce((n,i)=>n+i.system.rating,0);
- return {...c,actor:a,system:s,vehicle,vehicleDefense:vehicle?vehicleDefenses(Math.max(0,s.frame-s.frameDamage),Math.max(0,s.maneuver-s.controlDamage),s.scale):{},items:a.items.map(i=>({id:i.id,name:i.name,type:i.type,quantity:i.system.quantity,equipped:i.system.equipped,psiPower:!vehicle&&i.type==="psiPower",psiActive:i.system.psiActive,weapon:!vehicle&&i.type==="weapon",trackAmmo:i.system.trackAmmo,loaded:i.system.loaded,capacity:i.system.capacity,reserve:i.system.reserve})),armor:fmt(armor),armorOver:!vehicle&&armor>s.attributes.str,armorPenalty:armorPenalty(armor),defenses:vehicle?{}:defenses(s.attributes),groups:vehicle?[]:Object.entries(ATTR).map(([k,label])=>({k,label,value:s.attributes[k],rollPool:s.attributes[k]+armorModifier(k,"",armor),code:fmt(s.attributes[k]),skills:SKILLS[k].map(n=>({name:n,key:key(n),value:s.skills[key(n)],sum:s.attributes[k]+s.skills[key(n)]+armorModifier(k,key(n),armor),code:fmt(s.attributes[k]+s.skills[key(n)])}))}))};
+ const items=a.items.map(i=>({id:i.id,name:i.name,img:i.img,type:i.type,quantity:i.system.quantity,equipped:i.system.equipped,psiPower:!vehicle&&i.type==="psiPower",psiActive:i.system.psiActive,weapon:!vehicle&&i.type==="weapon",trackAmmo:i.system.trackAmmo,loaded:i.system.loaded,capacity:i.system.capacity,reserve:i.system.reserve}));
+ return {...c,...sheetTabs({vehicle,gm:game.user.isGM,selected:this._potaTab}),gm:game.user.isGM,accent:actorAccent(a.type,s.species),actor:a,system:s,vehicle,vehicleDefense:vehicle?vehicleDefenses(Math.max(0,s.frame-s.frameDamage),Math.max(0,s.maneuver-s.controlDamage),s.scale):{},items,inventoryGroups:inventoryGroups(items),armor:fmt(armor),armorOver:!vehicle&&armor>s.attributes.str,armorPenalty:armorPenalty(armor),defenses:vehicle?{}:defenses(s.attributes),groups:vehicle?[]:Object.entries(ATTR).map(([k,label])=>({k,label,value:s.attributes[k],rollPool:s.attributes[k]+armorModifier(k,"",armor),code:fmt(s.attributes[k]),skills:SKILLS[k].map(n=>({name:n,key:key(n),value:s.skills[key(n)],sum:s.attributes[k]+s.skills[key(n)]+armorModifier(k,key(n),armor),code:fmt(s.attributes[k]+s.skills[key(n)])}))}))};
+ }
+ static switchTab(event,target){
+ const root=target.closest(".pota-sheet");
+ if(root&&activateSheetTab(root,target.dataset.sheetTab))this._potaTab=target.dataset.sheetTab;
  }
  static async createCharacter(){
  if(!Actor.canUserCreate(game.user))return ui.notifications.warn("Actor creation permission required.");
@@ -442,9 +448,13 @@ class PotaActorSheet extends HandlebarsApplicationMixin(ActorSheetV2){
  static async deleteItem(event,target){if(await foundry.applications.api.DialogV2.confirm({window:{title:"Delete item?"},content:"Remove this item?"}))await this.document.deleteEmbeddedDocuments("Item",[target.dataset.id]);}
 }
 class PotaItemSheet extends HandlebarsApplicationMixin(ItemSheetV2){
- static DEFAULT_OPTIONS={classes:["pota","sheet","item"],position:{width:480,height:520},form:{submitOnChange:true,closeOnSubmit:false}};
+ static DEFAULT_OPTIONS={classes:["pota","sheet","item"],position:{width:560,height:600},form:{submitOnChange:true,closeOnSubmit:false},actions:{switchTab:PotaItemSheet.switchTab}};
  static PARTS={form:{template:"systems/pota-d6mv/templates/item.hbs"}};
- async _prepareContext(options){return {...await super._prepareContext(options),item:this.document,system:this.document.system};}
+ async _prepareContext(options){return {...await super._prepareContext(options),...sheetTabs({item:true,selected:this._potaTab}),itemType:itemTypeLabel(this.document.type),item:this.document,system:this.document.system};}
+ static switchTab(event,target){
+ const root=target.closest(".pota-sheet");
+ if(root&&activateSheetTab(root,target.dataset.sheetTab))this._potaTab=target.dataset.sheetTab;
+ }
 }
 Hooks.once("init",()=>{
  const choices=Object.fromEntries(diceThemes.map(([id,label])=>[id,label]));
