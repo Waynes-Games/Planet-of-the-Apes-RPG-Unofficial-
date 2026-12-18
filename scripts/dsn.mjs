@@ -80,6 +80,11 @@ export function createDiceSoNiceBridge({
   if(display)flags[SYSTEM]={...data.flags?.[SYSTEM],[DICE_DISPLAY_FLAG]:display};
   const message=await roll.toMessage({...data,flags},options);
   if(!active)return message;
+  // Deliberately use chat-only for all blind system rolls. Foundry controls
+  // recipient visibility; never send a blind result through the optional
+  // third-party animation path. Check both the actual persisted message and
+  // the requested mode, including calls that use the core default mode.
+  if(options?.messageMode==="blind"||message?.blind===true)return message;
   // A persisted Roll message is required. Never retry toMessage or reevaluate.
   try{
    if(!message?.id||!message.isRoll||animationFailed||!enabled())return message;
