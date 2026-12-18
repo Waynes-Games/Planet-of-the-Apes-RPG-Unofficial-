@@ -1,26 +1,39 @@
-# POTA D6MV 0.8.0 experimental alpha
-Unofficial fan system targeting Foundry V14; no live Foundry testing performed.
-Extract pota-d6mv into Data/systems in a disposable local Foundry installation.
-For Forge a supported custom system import or publicly hosted manifest and archive is required; neither is verified.
-New: manual damage/resistance total entry with confirmation, injury escalation, mental trauma resolver, last vehicle damage result, Basic Action penalties on skill rolls. Scale calculation available as source utility only.
-Damage rolls, resistance rolls, injury penalties, recovery, initiative, token effects, vehicle component damage, and trauma duration remain manual. Vehicle damage field records last result, not cumulative damage. Dice So Nice 3D integration and compendiums are not included.
-Use a new test world or back up existing worlds. Die codes are entered in pips (3D+1 = 10). No migrations tested.
-Run node tests/rules.mjs and node tests/combat.mjs from the system directory.
+# Planet of the Apes RPG — D6MV (Unofficial)
 
-Armory: attack and damage buttons, STR or fixed damage, physical resistance roll, affected skill armor penalties, optional per-weapon ammunition and reload. Set damage mode to "strength" or "fixed". Ammunition defaults to unlimited; tracked attacks consume one round, reserve is per weapon. Range and properties are notes only. Armor overlap, movement restrictions, reload action enforcement, injury penalties, exceptional damage and target linking remain manual. Displayed skill codes are unmodified base codes; roll pools include armor penalties. Natural attacks can be entered as strength-mode weapons. No live Foundry test.
+An unofficial fan-maintained standalone D6MV system for Foundry Virtual Tabletop v14. It is not an official adaptation, endorsement or substitute for the game rulebook.
 
-Advancement: GM records creation baseline once, awards XP/HP, purchases one pip with confirmation, and views history. World setting selects combined Attribute+Skill (default), rapid, or skill-only cost (can be zero for untrained skills). GM must enforce end-of-session purchases. Attribute cap is original +1D. Existing characters require a manually verified baseline. Just a Flesh Wound is offered before incoming physical injury is applied. Redo, exploding dice, full Advantage/Complication choices and ability purchase UI are not implemented. Ability cost utility only. No live Foundry testing.
+## Version 1.0.0 — release-preparation candidate
 
-PSI: editable skills, GM learning for 6 XP, configurable power items, separate required skill rolls, optional mind modifiers, faction modifier, manual maintained state and recovery confirmation. Meeting DN counts as activation with partial success adjudicated by LG. Power-specific effects, fatigue, backlash, automatic maintenance costs and termination, target resistance, and subsequent PSI advancement remain manual or absent. No official power compendium. Recovery confirmation assumes LG has resolved the required roll and time. No live Foundry test.
+Prepared from the live-tested RC5 system. This versioned build changes release metadata and documentation only; the runtime scripts, templates, localization, styles, artwork, numerical formulas and data schemas are identical to RC5. RC5 corrects result-dependent prompts and side effects for blind rolls and uses chat-only delivery for blind dice. This package is not certified or published stable until the release gates are met. Check the project's releases page for publication status; do not install an unpublished candidate in a production world.
 
-Vehicles: static/mobile VSM, maneuver/pursuit rolls with manually entered driver and crew values, resistance and scale-adjusted resistance, component damage tracking, hit location roll, manual repair confirmation, crew/cargo/supply records. Hit locations must be applied once per hit manually. Occupant and catastrophic effects, destroyed components, mounted weapon attacks, crew action enforcement, jury-rig duration, repair rolls/time, and automatic pursuit adjudication remain manual or absent. Repair subtracts selected severity penalty; confirm actual repair with LG. No live Foundry test.
+- Foundry v14 is required; tested hosted environment: v14 Stable build 371.
+- Optional Dice So Nice integration was exercised with version 6.4.6. The system works without the module. With the module active, Step 70 verified public, GM-private, self-only and blind chat delivery in separate GM/player connections. 3D texture loading failed in the remote test environment; animation synchronization remains unverified.
+- No automatic background installation, world migration or dependency on a separate RPG system.
+- Keep a world backup and previous system archive before upgrading.
 
-NPC generator: GM can create 1–20 independent world actors from any actor sheet. Category budgets follow prior project design; role-weighted whole-dice allocation, minimum 1D per Attribute, no maximum, species labels, and zero starting NPC HP are provisional generator choices, not official templates. Review generated stats. No automatic token placement, encounter balancing, species-specific rules, or defining ability automation. Natural attacks are configurable weapon items. Cannon Fodder defeat requires GM confirmation of successful hit and does not imply death. No live Foundry test.
+## What's included
 
-Dice: optional Dice So Nice colorsets registered on diceSoNiceReady; flavored standard d6 terms request green Wild and ivory regular dice. Omega is still chat-only, not a custom 3D face. Failed ordinary actor rolls with Wild 6 offer an explosion chain and one HP reward (non-vehicle). Extra dice are separate chat rolls; final total is a separate summary. PSI explosions, Redo, other Advantage/Complication choices and concurrency protection remain unfinished. No dependency on Dice So Nice for numerical rolls. API reference: https://riccisi.gitlab.io/foundryvtt-dice-so-nice/api/customization/ . No live Foundry or DSN test.
+- Character, NPC, creature and vehicle sheets with organized sections, portrait and token selection, and GM-only controls.
+- Character creation and archetype records, advancement, XP and Hero Points, inventory, equipment, marketplace and configurable weapon/ammunition records.
+- Wild Die and standard dice, distinct chat colors, numeric Omega results, and eligible Wild Die explosion chains.
+- Optional 3D animation for non-blind system rolls, immediate authoritative chat results, and a fallback if the renderer does not initialize. Blind system rolls intentionally use chat only.
+- Targeted physical attacks with private Lawgiver review, armor-inclusive resistance and explicit injury confirmation on the selected token. Manual attack, damage and resistance remain available.
+- PSI, trauma, vehicle, NPC generation and GM-created world compendium tools. The system ships no precompiled world database. Review generated records and pack permissions.
+- The existing set of 92 portrait slots; many are preview-quality artwork. See the historical portrait provenance note.
 
-## 0.9.0 starter library
-Open an actor sheet as GM and click Import starter library. Creates 3 original character examples and 11 Items in world directories, skipping matching name/type. These are not official stat blocks or actual compendium packs. See docs/TEST-CHECKLIST.md. Local HTML escaping replaces uncertain Foundry helper. Vehicle HP options disabled. No live Foundry or Forge test; no hosted manifest. Omega 3D face still pending.
+## Quick start
 
-## 1.0.0-rc.1
-Distribution candidate; see docs/INSTALL.md. Root-layout ZIP for hosting, sheet registration compatibility fallback. No live validation or hosted manifest.
+1. Install the system in a disposable Foundry v14 world first; see [installation](docs/INSTALL.md).
+2. As GM, create actors and items or use the existing starter/library tools. Check the actor's ownership and item details.
+3. Use the Attributes & Skills section to roll. Die codes are entered in pips (for example, 3D+1 = 10). Set the difficulty and modifiers in the roll dialog.
+4. For a targeted attack, select exactly one eligible target token and use **Targeted attack** in Inventory. The Lawgiver reviews and confirms the outcome before injury is applied. See [targeted combat](docs/RC4-phase-2.md).
+5. For optional 3D dice, enable Dice So Nice in the world, then use the system's client color preferences and **Dice So Nice: animate my system rolls** setting. If the renderer fails, leave the chat fallback enabled or disable system-roll animation per client.
+
+## Support and known limits
+
+- Dice So Nice is optional and browser-dependent. Chat results remain usable if its external assets or renderer fail. A matching 3D result between independent desktop clients requires visual acceptance; automated tests alone cannot certify the renderer.
+- Ordinary non-GM blind checks send one result to the Lawgiver. No outcome-dependent explosion prompt, extra roll, or automatic bonus Hero Point is emitted to the roller. The Lawgiver sees the roll and DN and may privately adjudicate an eligible explosion and award HP when appropriate; GM-originated blind checks may still use the GM-only explosion choice. Explicit preselected HP spending and ammunition consumption are unchanged. Blind system dice are chat-only; the optional renderer is not invoked. This protects the normal UI, not against someone inspecting their own browser internals.
+- Marketplace acquisition, PSI activation and vehicle hit-location automation are blocked before rolling in blind mode, because observable state or dialogs could reveal the outcome. Use an ordinary blind check and let the Lawgiver adjudicate manually, or deliberately choose a non-blind mode for automation. Targeted attacks explicitly use a GM whisper visible to the attacker and Lawgiver, even if ordinary rolls are set to blind. Exceptional effects, range/line of sight, multiple targets, vehicle/scaled targeted combat, many special weapon/PSI effects and other adjudication are manual. This system is not a complete automated implementation of every game rule.
+- No official rulebook text, art, adventures or game levels are added by this release preparation. Only distribute materials for which you have appropriate rights.
+
+For acceptance, see [TEST-CHECKLIST](docs/TEST-CHECKLIST.md) and [release scope](docs/RELEASE-1.0.0.md). RC1–RC4 documents in docs/ describe historical development snapshots; their earlier version/status statements are not current installation instructions.
