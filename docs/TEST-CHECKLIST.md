@@ -1,14 +1,39 @@
-# Foundry V14 acceptance checklist
-Use a disposable world and back up existing data.
-- Install folder under Data/systems/pota-d6mv; restart Foundry; check system appears.
-- Create each Actor and Item type; edit and reopen; verify persistence.
-- Import starter library twice; check 3 Actors and 11 Items, no duplicates.
-- Roll Attribute and Skill with pips; verify chat total and Wild Die.
-- Test without Dice So Nice, then enable it and verify separate colors.
-- Test failed Wild 6 explosion, HP reward, and ammo consumption.
-- Check damage boundaries, Flesh Wound, mental trauma, armor and reload.
-- Test baseline, advancement and XP history, PSI activation, vehicle damage, NPC creation.
-- Repeat as a non-GM owner and a non-owner; verify permissions.
-- Inspect browser console for errors. Record Foundry and module versions.
-- Forge: confirm custom-system import availability for your account or host a release manifest and ZIP at public HTTPS URLs. No hosted URL is supplied.
-All checks above are pending live execution.
+# Foundry v14 acceptance checklist — 1.0.0 release preparation
+
+Use a disposable world, backup and two ordinary desktop browser sessions with distinct GM/player identities. Record build, system and Dice So Nice versions, results and reproducible errors. Restore all temporary permissions, resources and settings. Do not publish private actor names or session information.
+
+## System and rules
+- [ ] Verify system ID, version, ZIP root system.json and matching external manifest.
+- [ ] Check each Actor/Item type, creation, editing, reopened state and portrait/token selection.
+- [ ] Install starter/world compendiums twice; verify no duplicates and review permissions.
+- [ ] Roll attributes/skills; verify pips, totals, ordinary dice, Wild Die and Omega (numeric 1).
+- [ ] Eligible failed natural-six public roll: accept explosion, verify running and final totals, continued six chain when applicable, and exactly one awarded Hero Point. Verify decline/cancel separately. Set a high DN using disposable actor data; repeat naturally as needed.
+- [ ] Verify advancement, armor, resistance, injury, Flesh Wound, tracked ammo/reload, PSI, vehicle and NPC actions.
+- [ ] Player targets zero/one/two tokens; only one eligible target permits targeted attack. Verify the GM receives private request, corrects DN, confirms damage and injury exactly once, and only the actual unlinked token actor is affected.
+- [ ] Verify owned and unowned actors and restricted GM controls; check native messages in public, GM, blind and self modes.
+- [ ] Non-GM blind check with a high DN: repeat natural rolls until the Lawgiver sees a failed natural six. The player must see the identical pre-roll notice, one hidden chat entry, no explosion prompt, no bonus HP or outcome-specific notification. The Lawgiver receives the original faces/total and DN. Repeat for successful natural six, ordinary failure and Omega.
+- [ ] Non-GM blind weapon attack with explicit HP spending: one ammunition unit and the explicitly selected HP only, no outcome-dependent changes. Cancel before roll: no resources consumed.
+- [ ] GM blind failed six: only the GM can choose explosion; chat remains blind. GM determines when to communicate consequences. All blind system rolls (including GM rolls) are chat-only; no 3D.
+- [ ] Attempt marketplace, PSI activation and vehicle hit location in blind mode: neutral Lawgiver-adjudication warning before any roll, no state changes or messages. Repeat deliberately in a non-blind mode and verify normal operation; PSI summaries follow the captured mode.
+- [ ] With blind ordinary mode selected, verify targeted attack discloses its GM-whisper exception before the roll, so attacker and GM can see it. Its review remains GM-only.
+- [ ] Reload/reopen both clients; verify public faces/total arrive identically, private messages remain appropriately restricted and no unexpected resource changes occur.
+
+## Optional Dice So Nice independent desktop validation
+
+Keep the module settings recorded. Do not change production world or use unsupported automation to force dice. Native /r 3d6 must animate on each desktop client before taking the system 3D results as evidence.
+
+| Scenario | Expected |
+|---|---|
+| Player public 3D actor roll | Both clients see one matching animated roll and equal chat results. One colored Wild Die differs from the standard dice. |
+| Player public Omega (natural 1) | Both clients see matching numerical result; Wild Die displays Omega in chat, and in 3D if custom preset loaded. Standard dice keep numeric faces. |
+| Public failed natural six with high DN | Both see each explosion roll once, colors retained, final total equal; HP increases exactly once. |
+| GM-private roll | Roller and GM see permitted dice; an independent unrelated player must not see private 3D results. If only one GM and one player are present, use a GM-originated private roll to test a non-recipient player. |
+| Player or Lawgiver blind-to-GM system roll | Authorized GM sees chat result; a non-GM roller sees neither faces nor numbers. No 3D animation on any client by design; a failed natural six cannot trigger a player choice, extra roll, or bonus HP. |
+| GM self-only roll | GM sees animation/results; player receives neither visible faces nor total. |
+| Optional module off or client animation opt-out | Immediate colored chat works; no duplicate or blocked roll. |
+
+Record evidence for every row (pass/fail/not tested). Avoid falsely claiming that mock integration tests or chat synchronization certify 3D animation. If native 3D fails, investigate renderer/browser first; leave the immediate chat fallback intact and record the 3D test as blocked. Close the QA clients and restore original settings rather than modifying the module or all users' preferences.
+
+## Release gate
+
+Step 70 confirmed live RC5 chat privacy and fallback while Dice So Nice 6.4.6 was active, but its 3D renderer could not load textures; the new 1.0.0 metadata/documentation build must still be smoke-tested in private QA. Proceed only when the owner reviews desktop results and live blind-privacy acceptance, the exact versioned candidate passes QA, and fresh backup/rollback assets are in place. Remaining feature-specific acceptance can be explicitly deferred with documented limitations. Automated tests must all pass; any gameplay/privacy change requires a fresh build and affected retesting.
