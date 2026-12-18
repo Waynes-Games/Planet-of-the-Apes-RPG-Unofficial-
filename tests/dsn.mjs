@@ -5,7 +5,7 @@ import {OMEGA_SYSTEM,selectedDice} from "../scripts/dice.mjs";
 // Pure fixture: this tests POTA integration decisions, not the third-party renderer.
 const choices=selectedDice("pota-blue","pota-gold");
 class DiceSystem{constructor(id){this.id=id;}}
-function fixture({active=true,enabled=true,animate,preload,load,register}={}){
+function fixture({active=true,enabled=true,animate,preload,load,register,defaultMode="public",persistedBlind}={}){
  const log=[],warnings=[],notices=[],messages=[],timers=new Map();
  let serial=0;
  const schedule=(fn,ms)=>{const id=++serial;timers.set(id,{fn,ms});return id;};
@@ -15,7 +15,7 @@ function fixture({active=true,enabled=true,animate,preload,load,register}={}){
  let currentRenderer=d3;
  const bridge=createDiceSoNiceBridge({isActive:()=>active,getDice3d:()=>currentRenderer,loadDiceSystem:load??(async()=>({DiceSystem})),animationsEnabled:()=>enabled,warn:(...args)=>warnings.push(args),notify:msg=>notices.push(msg),schedule,cancel,readinessWait:20,animationWait:30});
  function roll(){return {dice:[{options:{},results:[{result:1}]},{results:[{result:6}]}],total:7,
-  async toMessage(data,options){log.push(["post",data,options]);const mode=options?.messageMode??"public";const message={id:`m${messages.length+1}`,isRoll:true,author:{id:"p"},speaker:data.speaker,whisper:mode==="public"?[]:mode==="self"?["p"]:["gm"],blind:mode==="blind",flags:data.flags};messages.push(message);return message;}};}
+  async toMessage(data,options){log.push(["post",data,options]);const mode=options?.messageMode??defaultMode;const message={id:`m${messages.length+1}`,isRoll:true,author:{id:"p"},speaker:data.speaker,whisper:mode==="public"?[]:mode==="self"?["p"]:["gm"],blind:persistedBlind??(mode==="blind"),flags:data.flags};messages.push(message);return message;}};}
  return {bridge,d3,roll,log,warnings,notices,messages,timers,fire,setRenderer:renderer=>{currentRenderer=renderer;}};
 }
 const settle=()=>new Promise(resolve=>setImmediate(resolve));
@@ -49,14 +49,38 @@ const settle=()=>new Promise(resolve=>setImmediate(resolve));
   assert.equal(roll.dice[1].options.appearance.background,"#c69a42");
   assert.equal(roll.dice[0].options.appearance.texture,"none");
   const m=await f.bridge.postRoll(roll,data,options);
-  const [post,animation]=f.log.slice(-2);
+  const post=mode==="blind"?f.log.at(-1):f.log.at(-2);
   assert.equal(post[0],"post");assert.equal(post[2],options);
-  assert.deepEqual(animation,["animate",roll,m]); // actual document, no overridden mode
+  if(mode!=="blind")assert.deepEqual(f.log.at(-1),["animate",roll,m]); // actual document, no overridden mode
+  else assert.equal(f.log.at(-1)[0],"post"); // strictly chat-only for blind
   assert.equal(m.flags["dice-so-nice"].skip,true);assert.equal(m.blind,mode==="blind");
   assert.deepEqual(roll.dice.map(d=>d.results[0].result),originalResults);assert.equal(roll.total,7);
  }
  const matching=f.bridge.decorate(f.roll(),{wild:"pota-blue",standard:"pota-blue"});
  assert.notEqual(matching.dice[0].options.appearance.background,matching.dice[1].options.appearance.background);
+}
+// Blind rolls never reach an initialized or unready optional renderer,
+// even if the caller omitted the mode or the persisted flag differs.
+for(const [fixtureOptions,options] of [
+ [{defaultMode:"blind"},undefined],
+ [{persistedBlind:true},{messageMode:"public"}],
+ [{persistedBlind:false},{messageMode:"blind"}],
+ [{},{messageMode:"blind"}]
+]){
+ const f=fixture(fixtureOptions);await f.bridge.initialize(f.d3);
+ const r=f.bridge.decorate(f.roll(),choices);
+ const m=await f.bridge.postRoll(r,{},options);
+ assert.equal(m,f.messages[0]);assert.equal(f.messages.length,1);
+ assert.equal(m.flags["dice-so-nice"].skip,true);
+ assert.ok(f.log.every(x=>x[0]!=="animate"));assert.equal(f.timers.size,0);
+ assert.equal(f.warnings.length,0);assert.equal(f.notices.length,0);
+ await f.bridge.postRoll(f.roll(),{},{messageMode:"gm"});
+ if(fixtureOptions.persistedBlind!==true)assert.equal(f.log.at(-1)[0],"animate");
+}
+{
+ const f=fixture({defaultMode:"blind"});await f.bridge.postRoll(f.bridge.decorate(f.roll(),choices));
+ assert.equal(f.messages.length,1);assert.equal(f.messages[0].blind,true);
+ assert.ok(!f.log.some(x=>x[0]==="animate"));assert.equal(f.timers.size,0);
 }
 {
  const f=fixture({load:async()=>{throw Error("API unavailable")}});await f.bridge.initialize(f.d3);
@@ -132,4 +156,4 @@ for(const animate of [()=>{throw Error("sync failure")},()=>Promise.reject(Error
  f.setRenderer(next);await f.bridge.initialize(next);assert.equal(f.timers.size,0);reject(Error("late"));await settle();
  assert.equal(f.notices.length,0);await f.bridge.postRoll(f.roll());await settle();assert.equal(animations,1);assert.equal(f.timers.size,0);
 }
-console.log("Dice So Nice compatibility: readiness, contrast, preload, privacy, immediate chat, opt-out, and rejection/stall fallback verified");
+console.log("Dice So Nice compatibility: readiness, contrast, preload, blind chat-only, privacy, immediate chat, opt-out, and rejection/stall fallback verified");
