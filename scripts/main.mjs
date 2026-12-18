@@ -48,13 +48,27 @@ function decorateWild(roll){return diceSoNice.decorate(roll,playerDice());}
 function playerWildFormula(p){const c=playerDice();return wildFormula(p,c.wild,c.standard);}
 function equippedArmor(actor){return actor.items.filter(i=>i.type==="armor"&&i.system.equipped).reduce((n,i)=>n+i.system.rating,0);}
 const targetedInFlight=new Set();
+function currentRollMode(){return {messageMode:game.settings.get("core","messageMode")};}
+// These workflows reveal their outcome through inventory, item, or component
+// changes and/or result-specific dialogs. Refuse before any roll in blind
+// mode (even for a GM); the Lawgiver can make a separate secret check and
+// choose when to apply the observable consequence.
+function allowAutomatedOutcome(mode,action){
+ if(mode.messageMode!=="blind")return true;
+ ui.notifications.warn(action+" changes observable game state. For a blind check, ask the Lawgiver to adjudicate it manually, or choose a non-blind roll mode before using automation.");
+ return false;
+}
 async function rollActor(actor,base,label,onRoll=null,{targeted=null}={}){
  const defaultDN=targeted?Math.max(1,targeted.readied??15):15;
- const mode={messageMode:targeted?"gm":game.settings.get("core","messageMode")};
- const targetControls=targeted?'<p>Target: <strong>'+escapeHTML(targeted.name)+'</strong>. This targeted attack and its review are shared privately with the Lawgiver.</p><label>Target stance <select name="stance"><option value="readied">Readied</option><option value="surprised">Surprised</option></select></label><p>'+ (targeted.readied==null?"Enter the difficulty assigned by the Lawgiver.":"The baseline defense is suggested; adjust the DN for range and other circumstances.")+'</p>':"";
+ const mode=targeted?{messageMode:"gm"}:currentRollMode();
+ const blindPlayer=mode.messageMode==="blind"&&game.user.isGM!==true;
+ // This notice is identical for every blind player check, before the dice
+ // are evaluated. Neither the prompt nor a bonus HP write may reveal a six.
+ const blindNotice=blindPlayer?'<p>Blind roll: only the Lawgiver sees the result and adjudicates Wild Die effects. No automatic explosion choice or Hero Point award will be made.</p>':"";
+ const targetControls=targeted?'<p>Target: <strong>'+escapeHTML(targeted.name)+'</strong>. This targeted attack uses a GM whisper, visible to you and the Lawgiver, regardless of the selected ordinary roll mode. The review is Lawgiver-only.</p><label>Target stance <select name="stance"><option value="readied">Readied</option><option value="surprised">Surprised</option></select></label><p>'+ (targeted.readied==null?"Enter the difficulty assigned by the Lawgiver.":"The baseline defense is suggested; adjust the DN for range and other circumstances.")+'</p>':"";
  const answer=await foundry.applications.api.DialogV2.prompt({
  window:{title:label},
- content:`${targetControls}<label>Difficulty ${targeted?"(minimum 1)":"(0 = unopposed)"} <input name="dn" type="number" min="${targeted?1:0}" value="${defaultDN}"></label><label>Dice modifier <input name="mod" type="number" value="0"></label><label>Basic actions this round <input name="actions" type="number" min="1" value="1"></label><label><input name="hero" type="checkbox" ${actor.type==="vehicle"?"disabled":""}> Spend 1 Hero Point</label>`,
+ content:`${targetControls}${blindNotice}<label>Difficulty ${targeted?"(minimum 1)":"(0 = unopposed)"} <input name="dn" type="number" min="${targeted?1:0}" value="${defaultDN}"></label><label>Dice modifier <input name="mod" type="number" value="0"></label><label>Basic actions this round <input name="actions" type="number" min="1" value="1"></label><label><input name="hero" type="checkbox" ${actor.type==="vehicle"?"disabled":""}> Spend 1 Hero Point</label>`,
  ...(targeted?{render:(event,dialog)=>{
  const root=dialog.element,stance=root.querySelector('[name="stance"]'),dn=root.querySelector('[name="dn"]');
  stance?.addEventListener("change",()=>{if(targeted[stance.value]!=null&&dn)dn.value=String(Math.max(1,targeted[stance.value]));});
@@ -73,9 +87,9 @@ async function rollActor(actor,base,label,onRoll=null,{targeted=null}={}){
  if(onRoll)await onRoll();
  if(answer.hero)await actor.update({"system.hp":actor.system.hp-1});
  const esc=s=>escapeHTML(String(s));
- await postRoll(roll,{speaker:ChatMessage.getSpeaker({actor}),flavor:`<div class="pota-chat"><b>${esc(label)} — ${fmt(p)}</b><div class="pota-wild">${wild===1?"Ω":wild}</div>${wild===1?"Complication":wild===6?"Advantage":"Wild Die"} · ${outcome(roll.total,answer.dn||null)}</div>`},mode);
+ await postRoll(roll,{speaker:ChatMessage.getSpeaker({actor}),flavor:`<div class="pota-chat"><b>${esc(label)} — ${fmt(p)}</b><div class="pota-wild">${wild===1?"Ω":wild}</div>${wild===1?"Complication":wild===6?"Advantage":"Wild Die"} · ${outcome(roll.total,answer.dn||null)}${blindPlayer?"; DN "+answer.dn+" · Lawgiver adjudicates Wild Die effects manually.":""}</div>`},mode);
  let finalTotal=roll.total;
- if(actor.type!=="vehicle"&&explosionEligible(wild,roll.total,answer.dn)){
+ if(!blindPlayer&&actor.type!=="vehicle"&&explosionEligible(wild,roll.total,answer.dn)){
  const yes=await foundry.applications.api.DialogV2.confirm({window:{title:"Wild Die Advantage"},content:"Explode the Wild Die and gain 1 Hero Point? Additional sixes continue the chain."});
  if(yes){
  let total=roll.total,last=6;
@@ -174,6 +188,7 @@ class PotaActorSheet extends HandlebarsApplicationMixin(ActorSheetV2){
  }
  static async runMarketplace(){
  const a=this.document;if(!a.isOwner||a.type==="vehicle")return;
+ const mode=currentRollMode();if(!allowAutomatedOutcome(mode,"Marketplace acquisition"))return;
  const entries=equipmentCatalog.filter(i=>i.system.purchasable&&i.system.availabilityDN>0);
  const v=await foundry.applications.api.DialogV2.prompt({window:{title:"Marketplace"},modal:true,content:'<label>Goods<select name="entry">'+entries.map((i,n)=>'<option value="'+n+'">'+escapeHTML(i.name)+' — '+i.system.price+' Ģ (DN'+i.system.availabilityDN+')</option>').join("")+'</select></label><label>Quantity<input name="qty" type="number" min="1" max="999" value="1"></label><label>Market<select name="market"><option value="0">Listed price</option>'+Object.entries(multipliers).map(([dn,x])=>'<option value="'+dn+'">DN'+dn+' ×'+x+'</option>').join("")+'</select></label><label>Illegal acquisition<input type="checkbox" name="illegal"></label>',ok:{callback:(e,b)=>({index:Number(b.form.elements.entry.value),qty:Number(b.form.elements.qty.value),market:Number(b.form.elements.market.value),illegal:b.form.elements.illegal.checked})},rejectClose:false});
  if(!v)return;const item=entries[v.index];if(!item)return;
@@ -181,7 +196,7 @@ class PotaActorSheet extends HandlebarsApplicationMixin(ActorSheetV2){
  const plan=purchase(a.system.currency,item.system.price,v.qty,mult);
  if(!await foundry.applications.api.DialogV2.confirm({window:{title:"Confirm acquisition"},content:"Confirm market conditions with your Lawgiver before proceeding. Attempt to buy "+escapeHTML(item.name)+" for "+plan.cost+" gridgens?"}))return;
  const s=a.system,base=v.illegal?s.attributes.per+s.skills.streetwise:s.attributes.wil+s.skills.bargain;
- const roll=decorateWild(await new Roll(playerWildFormula(Math.max(3,base))).evaluate());await postRoll(roll,{speaker:ChatMessage.getSpeaker({actor:a}),flavor:"Availability DN"+dn});
+ const roll=decorateWild(await new Roll(playerWildFormula(Math.max(3,base))).evaluate());await postRoll(roll,{speaker:ChatMessage.getSpeaker({actor:a}),flavor:"Availability DN"+dn},mode);
  if(roll.total<=dn){ui.notifications.warn("Availability not confirmed; Lawgiver adjudicates ties or Wild Die effects.");return;}
  const next=purchase(a.system.currency,item.system.price,v.qty,mult);
  const record=foundry.utils.deepClone(item);record.system.quantity=purchasedUnits(v.qty,item.system.unitsPerPurchase??1);
@@ -245,8 +260,9 @@ class PotaActorSheet extends HandlebarsApplicationMixin(ActorSheetV2){
  await PotaActorSheet.plainRoll(a,p,i.name+" damage");
  }
  static async plainRoll(a,p,label){
+ const mode=currentRollMode();
  const dice=Math.floor(p/3),r=await new Roll(dice?`${dice}d6 + ${p%3}`:String(p%3)).evaluate();
- await postRoll(r,{speaker:ChatMessage.getSpeaker({actor:a}),flavor:escapeHTML(label)+" — "+fmt(p)});
+ await postRoll(r,{speaker:ChatMessage.getSpeaker({actor:a}),flavor:escapeHTML(label)+" — "+fmt(p)},mode);
  }
  static async resist(){
  const a=this.document;if(a.type==="vehicle")return;
@@ -319,10 +335,11 @@ class PotaActorSheet extends HandlebarsApplicationMixin(ActorSheetV2){
  }
  static async vehicleHit(){
  const a=this.document;if(a.type!=="vehicle")return;
+ const mode=currentRollMode();if(!allowAutomatedOutcome(mode,"Vehicle hit location"))return;
  const s=a.system,penalty=componentPenalty(s.damageLevel);
  if(!penalty)return ui.notifications.warn("Select a light, heavy or severe damage result first.");
  const r=await new Roll("1d6").evaluate(),loc=hitLocations[r.total-1];
- await postRoll(r,{speaker:ChatMessage.getSpeaker({actor:a}),flavor:"Vehicle hit location: "+loc});
+ await postRoll(r,{speaker:ChatMessage.getSpeaker({actor:a}),flavor:"Vehicle hit location: "+loc},mode);
  const update={};
  if(loc==="drive")update["system.driveDamage"]=s.driveDamage+penalty;
  if(loc==="controls")update["system.controlDamage"]=s.controlDamage+penalty;
@@ -345,6 +362,7 @@ class PotaActorSheet extends HandlebarsApplicationMixin(ActorSheetV2){
  static async activatePsi(event,target){
  const a=this.document,i=a.items.get(target.dataset.id);
  if(!i||i.type!=="psiPower"||a.type==="vehicle")return;
+ const mode=currentRollMode();if(!allowAutomatedOutcome(mode,"PSI activation"))return;
  let required;
  try{required=requiredSkills(i.system.psiRequired);}catch(e){return ui.notifications.warn(e.message);}
  if(!canActivate(a.system.psi,required))return ui.notifications.warn("Requires at least 1D in each PSI Skill.");
@@ -358,15 +376,15 @@ class PotaActorSheet extends HandlebarsApplicationMixin(ActorSheetV2){
  const p=pool(a.system.psi[k],v.mod),n=Math.floor(p/3);
  const r=decorateWild(await new Roll(playerWildFormula(p)).evaluate());
  const wild=r.dice[0].results[0].result;totals.push(r.total);checks.push({total:r.total,dn,wild});
- await postRoll(r,{speaker:ChatMessage.getSpeaker({actor:a}),flavor:`${escapeHTML(i.name)} — ${k.toUpperCase()} · DN ${dn} · ${outcome(r.total,dn)} <span class="pota-wild">${wild===1?"Ω":wild}</span>${wild===1?" Complication / possible backlash (LG)":wild===6?" Advantage":""}`});
+ await postRoll(r,{speaker:ChatMessage.getSpeaker({actor:a}),flavor:`${escapeHTML(i.name)} — ${k.toUpperCase()} · DN ${dn} · ${outcome(r.total,dn)} <span class="pota-wild">${wild===1?"Ω":wild}</span>${wild===1?" Complication / possible backlash (LG)":wild===6?" Advantage":""}`},mode);
  }
  const success=checks.every(c=>c.total>=c.dn);
  for(const check of checks){
  const effect=backlash(check.total,check.dn,check.wild);
- if(effect.stunned)await ChatMessage.create({speaker:ChatMessage.getSpeaker({actor:a}),content:"PSI backlash: Stunned until next round. Lawgiver applies condition."});
- if(effect.damage){const resist=decorateWild(await new Roll(playerWildFormula(a.system.attributes.str)).evaluate());await postRoll(resist,{speaker:ChatMessage.getSpeaker({actor:a}),flavor:"PSI backlash: "+effect.damage+" damage, armor bypassed; STR resistance"});await ChatMessage.create({speaker:ChatMessage.getSpeaker({actor:a}),content:"Backlash injury: "+physicalDamage(effect.damage,resist.total)+". Lawgiver confirms injury."});}
+ if(effect.stunned)await ChatMessage.create(ChatMessage.applyMode({speaker:ChatMessage.getSpeaker({actor:a}),content:"PSI backlash: Stunned until next round. Lawgiver applies condition."},mode.messageMode));
+ if(effect.damage){const resist=decorateWild(await new Roll(playerWildFormula(a.system.attributes.str)).evaluate());await postRoll(resist,{speaker:ChatMessage.getSpeaker({actor:a}),flavor:"PSI backlash: "+effect.damage+" damage, armor bypassed; STR resistance"},mode);await ChatMessage.create(ChatMessage.applyMode({speaker:ChatMessage.getSpeaker({actor:a}),content:"Backlash injury: "+physicalDamage(effect.damage,resist.total)+". Lawgiver confirms injury."},mode.messageMode));}
  }
- await ChatMessage.create({speaker:ChatMessage.getSpeaker({actor:a}),content:success?"All required PSI rolls met the DN. Resolve effects with the Lawgiver.":"PSI activation failed."});
+ await ChatMessage.create(ChatMessage.applyMode({speaker:ChatMessage.getSpeaker({actor:a}),content:success?"All required PSI rolls met the DN. Resolve effects with the Lawgiver.":"PSI activation failed."},mode.messageMode));
  if(success&&i.system.psiMaintainable)await i.update({"system.psiActive":true});
  }
  static async psiResistance(){
