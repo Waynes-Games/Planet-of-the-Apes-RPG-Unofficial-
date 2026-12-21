@@ -37,3 +37,14 @@ Record evidence for every row (pass/fail/not tested). Avoid falsely claiming tha
 ## Release gate
 
 Step 70 confirmed live RC5 chat privacy and fallback while Dice So Nice 6.4.6 was active, but its 3D renderer could not load textures; the new 1.0.0 metadata/documentation build must still be smoke-tested in private QA. Proceed only when the owner reviews desktop results and live blind-privacy acceptance, the exact versioned candidate passes QA, and fresh backup/rollback assets are in place. Remaining feature-specific acceptance can be explicitly deferred with documented limitations. Automated tests must all pass; any gameplay/privacy change requires a fresh build and affected retesting.
+
+## 1.1.0 RC5 actor-window gate
+
+- [ ] Confirm the exact pinned candidate in a private QA world (never production).
+- [ ] Scientist and Vehicle: record original expanded dimensions; double-click title, confirm 200 × 36 collapsed header; double-click, wait for transition and confirm both original dimensions return. Repeat at least twice and with independent sheets.
+- [ ] Inward/outward native resize using the 22px grip: verify compact sizes and re-expansion, release pointer, ensure movement stops, then minimize/restore again from the compact size. Use a real desktop session for outward resize, if the remote gesture cannot perform it.
+- [ ] Check smaller viewport, tabs, scrolling, themes, ordinary skill roll and one temporary player-owned QA fixture (only with specific authorization); restore permission immediately afterward.
+- [ ] Close/reopen sheets while testing queued restore; confirm no duplicate frame observers, warnings or runaway resizing; item sheets unchanged.
+- [ ] Stop QA, restore verified stable ZIP and lock, restart original campaign, confirm live Settings and original scene.
+
+Unit tests in tests/actor-window-lifecycle.mjs simulate native internal transition events and late native geometry overwrites. Optional tests/actor-window-browser.html uses real browser MutationObserver, ResizeObserver and CSS in an isolated local HTML fixture. Serve the dev kit locally in a browser supporting ES modules. Neither test certifies real Foundry behavior.

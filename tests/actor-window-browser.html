@@ -1,0 +1,49 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Actor window DOM lifecycle regression (local simulation)</title>
+<link rel="stylesheet" href="../styles/pota.css">
+<style>.test-window {position:absolute;left:20px;top:20px;box-sizing:border-box;border:1px solid #333}.test-window.minimized {min-width:0;min-height:0}</style>
+<pre id="result">RUNNING</pre>
+<script type="module">
+import {ActorWindowSizeTracker} from "../scripts/actor-window.mjs";
+const results=[];
+const raf=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+const frames=async(n=6)=>{while(n-->0)await raf();};
+const box=e=>[e.offsetWidth,e.offsetHeight];
+const eq=(actual,expected,label)=>{
+ if(String(actual)!==String(expected))throw Error(label+": "+actual+" != "+expected);
+ results.push(label+": "+actual.join(" × "));
+};
+const make=(w,h)=>{
+ const e=document.createElement("section");
+ e.className="application sheet pota actor pota-actor-window test-window";
+ e.innerHTML='<header class="window-header">QA actor</header><div class="window-content">Fixture</div>';
+ const size=(w,h)=>Object.assign(e.style,{width:w+"px",height:h+"px"});
+ size(w,h); document.body.append(e);
+ const sheet={element:e,rendered:true,hasFrame:true,minimized:false,calls:[],setPosition(p){this.calls.push(p);size(p.width,p.height);}};
+ const tracker=new ActorWindowSizeTracker(sheet,e);
+ const nativeCollapse=async()=>{
+  // Bypass public minimize, mimicking native transition classes; capture
+  // on the bubbling double-click before the size begins to change.
+  e.querySelector(".window-header").dispatchEvent(new MouseEvent("dblclick",{bubbles:true}));
+  e.classList.add("minimizing"); size(200,36); await frames(2);
+  sheet.minimized=true;e.classList.replace("minimizing","minimized"); await frames(2);
+ };
+ const nativeRestore=async(wrongW,wrongH)=>{
+  e.classList.replace("minimized","maximizing");size(wrongW,wrongH);await frames(2);
+  sheet.minimized=false;e.classList.remove("maximizing");await frames(6);
+ };
+ return {e,sheet,tracker,size,nativeCollapse,nativeRestore};
+};
+try {
+ const a=make(840,740);await frames(3);eq(box(a.e),[840,740],"expanded full");
+ await a.nativeCollapse();eq(box(a.e),[200,36],"native collapsed");
+ await a.nativeRestore(840,36);eq(box(a.e),[840,740],"full restored");
+ a.size(617,520);await frames(3);await a.nativeCollapse();await a.nativeRestore(200,36);eq(box(a.e),[617,520],"compact restored");
+ const b=make(503,560);await frames(3);await a.nativeCollapse();await b.nativeCollapse();await a.nativeRestore(840,36);await b.nativeRestore(840,36);
+ eq(box(a.e),[617,520],"first independent");eq(box(b.e),[503,560],"second independent");
+ b.tracker.dispose();b.sheet.rendered=false;b.e.remove();
+ a.tracker.dispose();a.sheet.rendered=false;a.e.remove();
+ document.querySelector("#result").textContent="PASS\n"+results.join("\n");
+}catch(e){document.querySelector("#result").textContent="FAIL "+e.stack;}
+</script>

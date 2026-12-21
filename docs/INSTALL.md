@@ -1,5 +1,7 @@
 # Installation and recovery — 1.0.0 release preparation
 
+> Development branch: the current candidate is 1.1.0-rc.5, and is not published or approved for production. For development build and acceptance status, see [deployment](../DEPLOY.md) and [RC5 checkpoint](RELEASE-1.1.0-rc.5.md). The 1.0.0 instructions below describe the historical stable baseline.
+
 ## Before installing
 
 Use Foundry v14. The system ID is pota-d6mv. Keep the prior system ZIP, separate world backup, and a record of modules and settings. Use a disposable world or cloned world for acceptance. Do not install an unpublished candidate in the main campaign. A system installation can affect multiple worlds sharing the same system.

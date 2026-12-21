@@ -2,9 +2,9 @@
 
 An unofficial fan-maintained standalone D6MV system for Foundry Virtual Tabletop v14. It is not an official adaptation, endorsement or substitute for the game rulebook.
 
-## Version 1.0.0 — release-preparation candidate
+## Version 1.1.0-rc.5 — private actor-sheet design candidate
 
-Prepared from the live-tested RC5 system. This versioned build changes release metadata and documentation only; the runtime scripts, templates, localization, styles, artwork, numerical formulas and data schemas are identical to RC5. RC5 corrects result-dependent prompts and side effects for blind rolls and uses chat-only delivery for blind dice. This package is not certified or published stable until the release gates are met. Check the project's releases page for publication status; do not install an unpublished candidate in a production world.
+Based on the published 1.0.0 system. Actor sheets now use automatic species palettes and optional archetype accents, with rounded components, persistent navigation and window-responsive layouts. The optional archetype field is retained for newly created template characters and generated NPCs; existing actors can use species alone or set their archetype in Overview. This is a development candidate, not a published release. See the [current RC5 acceptance and release gate](docs/RELEASE-1.1.0-rc.5.md).
 
 - Foundry v14 is required; tested hosted environment: v14 Stable build 371.
 - Optional Dice So Nice integration was exercised with version 6.4.6. The system works without the module. With the module active, Step 70 verified public, GM-private, self-only and blind chat delivery in separate GM/player connections. 3D texture loading failed in the remote test environment; animation synchronization remains unverified.
@@ -37,3 +37,17 @@ Prepared from the live-tested RC5 system. This versioned build changes release m
 - No official rulebook text, art, adventures or game levels are added by this release preparation. Only distribute materials for which you have appropriate rights.
 
 For acceptance, see [TEST-CHECKLIST](docs/TEST-CHECKLIST.md) and [release scope](docs/RELEASE-1.0.0.md). RC1–RC4 documents in docs/ describe historical development snapshots; their earlier version/status statements are not current installation instructions.
+
+### RC2 actor window
+Native Actor window resizing is enabled. Compact sheet layout is based on the sheet width, with a minimum usable internal panel and outer scrolling for unusually short windows. Item sheets, dice mechanics and combat logic are unchanged.
+
+### RC3 resize grip
+RC2 live QA confirmed compact themes and controls but did not certify expansion from compact windows. RC3 adds viewport-aware minimum dimensions, a visible 22px native resize grip separated from scrollbars, and resets the newly selected actor tab to its top. RC3 live QA confirmed minimum size, separate grip, tab scrolling and themes. Long outward drags remained unverified in the remote browser. Minimize/restore failed on both the Scientist and Vehicle fixtures: the expanded window had the correct width but lost its height.
+
+### RC4 minimize/restore repair
+Actor windows remember their last expanded layout dimensions before calling the native minimize method. After the native maximize method completes, the sheet reapplies that size through the documented Foundry setPosition API, bounded by the current viewport. Minimum CSS sizing is also suspended during the maximizing transition. No custom pointer handlers, item sheet changes, gameplay logic or data schema changes. RC4 live private QA reproduced the lost height on full-size Scientist and Vehicle sheets, and the compact Scientist restore lost width. RC4 is rejected for release.
+
+### RC5 actor frame lifecycle repair
+An actor-only frame tracker observes actual minimize/maximize classes and expanded box resize notifications, plus passive header double-click capture. After the native transition has cleared, it requests the last expanded size with Foundry setPosition, checks two consecutive browser frames, and retries at most once if native layout overwrites the result. Observers, pending frames and listeners are disposed on close. The public minimize/maximize method path uses the same tracker. Normal resize handling, sheet themes, item sheets, gameplay and data schema are unchanged.
+
+RC5 is a development candidate. The deterministic lifecycle tests simulate the measured native bypass and late size overwrite; the included HTML fixture is an optional DOM-level rehearsal, not a Foundry world. Live GM/player settled restore and a player roll passed; a physical desktop tester reported smooth outward resize and minimize/restore, but the supplemental remote-browser outward drag showed a mismatch. The [current acceptance report](docs/RELEASE-1.1.0-rc.5.md) documents open release gates. No stable 1.1.0 release or RC5 hosted manifest has been published.

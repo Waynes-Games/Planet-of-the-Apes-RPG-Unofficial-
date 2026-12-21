@@ -19,6 +19,6 @@ export function generateNPC({category="foe",species="Gorilla",role="soldier",rng
  const attributes=allocate(ab,Object.keys(ATTR),Object.fromEntries(Object.keys(ATTR).map(k=>[k,favored.includes(k)?3:1])),1,rng);
  const keys=Object.values(SKILLS).flat().map(key);
  const weights=Object.fromEntries(Object.entries(SKILLS).flatMap(([k,ss])=>ss.map(n=>[key(n),favored.includes(k)?3:1])));
- return {name:species+" "+role,type:category==="beast"?"beast":"npc",system:{attributes,skills:allocate(sb,keys,weights,0,rng),species,category,hp:0,notes:"Generated archetype; review before play."}};
+ return {name:species+" "+role,type:category==="beast"?"beast":"npc",system:{attributes,skills:allocate(sb,keys,weights,0,rng),species,archetype:role,category,hp:0,notes:"Generated archetype; review before play."}};
 }
 export function quickDefeat(category,hit){return category==="cannonFodder"&&hit===true;}

@@ -1,16 +1,22 @@
-<section class="pota-body pota-sheet pota-accent-{{accent}}">
+<section class="pota-body pota-sheet pota-actor-sheet pota-theme-{{theme.palette}} pota-role-{{theme.role}}">
   <header class="pota-identity">
-    <button type="button" class="pota-portrait" data-action="choosePortrait" title="Select character portrait"><img src="{{actor.img}}" alt="Actor portrait"></button>
-    <div class="pota-identity-main">
-      <div class="pota-kicker">{{#if vehicle}}Vehicle record{{else}}{{actor.type}} record{{/if}}</div>
-      <input class="pota-name" name="name" value="{{actor.name}}" aria-label="Actor name">
-      {{#if vehicle}}
-        <div class="pota-status"><span><small>Static VSM</small><strong>{{vehicleDefense.stationary}}</strong></span><span><small>Mobile VSM</small><strong>{{vehicleDefense.mobile}}</strong></span><span><small>Damage</small><strong>{{system.damageLevel}}</strong></span></div>
-      {{else}}
-        <div class="pota-status"><span><small>Hero Points</small><strong>{{system.hp}}</strong></span><span><small>XP</small><strong>{{system.xp}}</strong></span><span><small>Injury</small><strong>{{system.injury}}</strong></span><span><small>Trauma</small><strong>{{system.trauma}}</strong></span></div>
-      {{/if}}
+    <div class="pota-identity-top">
+      <button type="button" class="pota-portrait" data-action="choosePortrait" title="Select character portrait"><img src="{{actor.img}}" alt="Actor portrait"></button>
+      <div class="pota-identity-main">
+        <div class="pota-identity-meta">
+          <span class="pota-kicker">{{#if vehicle}}Vehicle{{else}}{{actor.type}}{{/if}}</span>
+          {{#if theme.speciesLabel}}<span class="pota-species-label">{{theme.speciesLabel}}</span>{{/if}}
+        </div>
+        <input class="pota-name" name="name" value="{{actor.name}}" aria-label="Actor name">
+        {{#if theme.archetype}}<span class="pota-archetype-label">{{theme.archetype}}</span>{{/if}}
+      </div>
+      <button type="button" class="pota-secondary pota-create" data-action="createCharacter">Create new character</button>
     </div>
-    <button type="button" class="pota-secondary pota-create" data-action="createCharacter">Create new character</button>
+    {{#if vehicle}}
+      <div class="pota-status"><span><small>Static VSM</small><strong>{{vehicleDefense.stationary}}</strong></span><span><small>Mobile VSM</small><strong>{{vehicleDefense.mobile}}</strong></span><span><small>Damage</small><strong>{{system.damageLevel}}</strong></span></div>
+    {{else}}
+      <div class="pota-status"><span><small>Hero Points</small><strong>{{system.hp}}</strong></span><span><small>XP</small><strong>{{system.xp}}</strong></span><span><small>Injury</small><strong>{{system.injury}}</strong></span><span><small>Trauma</small><strong>{{system.trauma}}</strong></span></div>
+    {{/if}}
   </header>
   <nav class="pota-tabs" aria-label="Actor sheet sections">
     {{#each tabs}}<button type="button" data-action="switchTab" data-sheet-tab="{{id}}" aria-pressed="{{#if active}}true{{else}}false{{/if}}">{{label}}</button>{{/each}}
@@ -18,6 +24,7 @@
   <div class="pota-sheet-content">
     <section class="pota-panel" data-sheet-panel="overview" {{#unless activeTabs.overview}}hidden{{/unless}} aria-label="Overview">
       {{#if vehicle}}
+        <div class="pota-section-card">
         <h2>Vehicle specifications</h2>
         <div class="pota-fields">
           <label>Frame (pips)<input type="number" name="system.frame" value="{{system.frame}}"></label>
@@ -26,6 +33,8 @@
           <label>Speed (pips)<input type="number" name="system.speed" value="{{system.speed}}"></label>
           <label>Scale<input name="system.scale" value="{{system.scale}}"></label>
         </div>
+        </div>
+        <div class="pota-section-card">
         <h2>Vehicle actions</h2>
         <div class="pota-actions">
           <button type="button" data-action="vehicleRoll" data-mode="maneuver">Maneuver</button>
@@ -33,10 +42,13 @@
           <button type="button" data-action="vehicleRoll" data-mode="resistance">Resistance</button>
           <button type="button" data-action="vehicleScale">Scale resistance</button>
         </div>
+        </div>
       {{else}}
+        <div class="pota-section-card">
         <h2>Character details</h2>
         <div class="pota-fields">
           <label>Species<input name="system.species" value="{{system.species}}"></label>
+          {{#unless theme.beast}}<label>Archetype<input name="system.archetype" value="{{system.archetype}}" placeholder="{{theme.archetype}}"></label>{{/unless}}
           <label>Hero Points<input type="number" name="system.hp" value="{{system.hp}}"></label>
           <label>XP<input type="number" name="system.xp" value="{{system.xp}}"></label>
           <label>Injury<input name="system.injury" value="{{system.injury}}"></label>
@@ -46,6 +58,8 @@
           <label>Quirk<input name="system.quirk" value="{{system.quirk}}"></label>
           <label>NPC category<input name="system.category" value="{{system.category}}"></label><label class="pota-check">Defeated<input type="checkbox" name="system.defeated" {{checked system.defeated}}></label>
         </div>
+        </div>
+        <div class="pota-section-card">
         <h2>Defense &amp; resistance</h2>
         <div class="pota-defenses">
           <span><small>Surprised</small><strong>{{defenses.surprised}}</strong></span>
@@ -60,7 +74,9 @@
           <button type="button" data-action="resolveDamage">Resolve physical damage</button>
           <button type="button" data-action="resolveMental">Resolve mental attack</button>
         </div>
+        </div>
       {{/if}}
+      <div class="pota-section-card">
       <h2>Artwork &amp; token</h2>
       <div class="pota-artwork">
         <div><button type="button" data-action="chooseToken" title="Select prototype token artwork"><img src="{{actor.prototypeToken.texture.src}}" alt="Token artwork"></button><small>Prototype token</small></div>
@@ -69,6 +85,7 @@
           <button type="button" data-action="copyPortrait">Copy portrait to token</button>
           <button type="button" data-action="configureToken">Configure prototype token</button>
         </div>
+      </div>
       </div>
     </section>
     {{#if vehicle}}

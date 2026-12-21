@@ -130,3 +130,238 @@
 .pota-die {display:inline-grid;place-items:center;box-sizing:border-box;width:27px;height:27px;flex:0 0 27px;background:var(--pota-die-bg,#e9dec3);color:var(--pota-die-fg,#493b29);border:1px solid rgba(0,0,0,.36);border-radius:5px;font-size:16px;font-weight:700;line-height:1;box-shadow:inset 0 1px 2px rgba(255,255,255,.22),0 1px 1px rgba(0,0,0,.22)}
 .pota-die-wild {outline:1px solid currentColor;outline-offset:-4px}
 .pota-dice-more {font-size:10px;line-height:1.25}
+
+/* Actor refresh. Variables and component overrides are confined to actor
+   sheets: item sheets, chat, dialogs, and dice appearance remain unchanged.
+   The species controls the surface palette; an allowlisted archetype adds a
+   distinct highlight. No remote fonts, images or background assets. */
+/* Actor window: cap minimum size to the actual viewport. The native Foundry
+   handle remains the sole resize event target; reserve a strip beneath the
+   scrolling content to make the grip reachable even when the sheet scrolls.
+   Do not constrain minimized or transitioning windows or other Foundry applications. */
+.pota.pota-actor-window:not(.minimized):not(.minimizing):not(.maximizing) {
+  min-width:min(360px,calc(100vw - 16px));
+  min-height:min(480px,calc(100vh - 16px));
+}
+.pota.pota-actor-window>.window-content {
+  box-sizing:border-box;padding-bottom:22px;background:#e9e4d9;
+}
+.pota.pota-actor-window>.window-resize-handle {
+  width:22px;height:22px;right:2px;bottom:2px;z-index:2;
+  cursor:nwse-resize;touch-action:none;
+  background:
+    linear-gradient(135deg,transparent 48%,#41594d 49% 55%,transparent 56% 65%,#41594d 66% 72%,transparent 73% 82%,#41594d 83% 89%,transparent 90%)
+    #e9e4d9;
+  border-radius:4px;
+}
+.pota .pota-actor-sheet {
+  --pota-paper:#e9e4d9; --pota-panel:#fbf8ef; --pota-ink:#292d28;
+  --pota-muted:#5e6257; --pota-border:#c9c9b9; --pota-field:#fffdf8;
+  --pota-accent:#41594d; --pota-accent-dark:#273d32; --pota-accent-light:#e3ebe0;
+  --pota-hero:#35443a; --pota-hero-deep:#202e28; --pota-role-color:#e5dbad;
+  --pota-card-shadow:0 2px 6px #2228200b;
+  container: pota-actor / inline-size;
+  overflow:auto;
+  overscroll-behavior:contain;
+  background:var(--pota-paper);
+  color:var(--pota-ink);
+  padding:12px;
+  gap:10px;
+  box-sizing:border-box;
+  font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+.pota .pota-actor-sheet.pota-theme-gorilla {
+  --pota-paper:#e5e8d9; --pota-panel:#f6f7ee; --pota-border:#bec6ac; --pota-field:#fffef9; --pota-muted:#565f46;
+  --pota-accent:#485b32; --pota-accent-dark:#2e4222; --pota-accent-light:#e2ead2;
+  --pota-hero:#46583b; --pota-hero-deep:#263425;
+}
+.pota .pota-actor-sheet.pota-theme-chimpanzee {
+  --pota-paper:#e0ebe6; --pota-panel:#f4faf5; --pota-border:#b4c8bb; --pota-field:#fcfffc; --pota-muted:#52675d;
+  --pota-accent:#356451; --pota-accent-dark:#224638; --pota-accent-light:#d7ece1;
+  --pota-hero:#31594c; --pota-hero-deep:#19372f;
+}
+.pota .pota-actor-sheet.pota-theme-orangutan {
+  --pota-paper:#ece2d0; --pota-panel:#fff8e9; --pota-border:#d3bd97; --pota-field:#fffdf8; --pota-muted:#725a3f;
+  --pota-accent:#85572d; --pota-accent-dark:#58391e; --pota-accent-light:#f2e2c7;
+  --pota-hero:#69492c; --pota-hero-deep:#3d2a1e;
+}
+.pota .pota-actor-sheet.pota-theme-human,
+.pota .pota-actor-sheet.pota-theme-tribal {
+  --pota-paper:#efe2d6; --pota-panel:#fff7ee; --pota-border:#d6bbac; --pota-field:#fffaf6; --pota-muted:#735a4e;
+  --pota-accent:#8b4d35; --pota-accent-dark:#5f3628; --pota-accent-light:#f4e3d7;
+  --pota-hero:#794932; --pota-hero-deep:#422b22;
+}
+.pota .pota-actor-sheet.pota-theme-astronaut {
+  --pota-paper:#dfe8ed; --pota-panel:#f3f9fc; --pota-border:#b9cad6; --pota-field:#fcfeff; --pota-muted:#4c6372;
+  --pota-accent:#395e78; --pota-accent-dark:#263f55; --pota-accent-light:#dbeaf4;
+  --pota-hero:#36546b; --pota-hero-deep:#202f44;
+}
+.pota .pota-actor-sheet.pota-theme-mutant {
+  --pota-paper:#e8e1eb; --pota-panel:#faf5fc; --pota-border:#cbbad1; --pota-field:#fefbff; --pota-muted:#67556e;
+  --pota-accent:#73517d; --pota-accent-dark:#4d3558; --pota-accent-light:#eddef2;
+  --pota-hero:#65446f; --pota-hero-deep:#382940;
+}
+.pota .pota-actor-sheet.pota-theme-beast {
+  --pota-paper:#e9e3d7; --pota-panel:#fcf8ed; --pota-border:#cdbfa6; --pota-field:#fffdf7; --pota-muted:#695d48;
+  --pota-accent:#765b38; --pota-accent-dark:#4f402c; --pota-accent-light:#ede4cf;
+  --pota-hero:#62533b; --pota-hero-deep:#342c1d;
+}
+.pota .pota-actor-sheet.pota-theme-vehicle {
+  --pota-paper:#e1e6e7; --pota-panel:#f5f8f8; --pota-border:#b7c4c5; --pota-field:#fdfefe; --pota-muted:#4b6264;
+  --pota-accent:#41646a; --pota-accent-dark:#29494e; --pota-accent-light:#dae9ea;
+  --pota-hero:#3c555e; --pota-hero-deep:#26353e;
+}
+.pota .pota-actor-sheet.pota-role-guardian {--pota-role-color:#f4c58d}
+.pota .pota-actor-sheet.pota-role-scholar {--pota-role-color:#a7e1d7}
+.pota .pota-actor-sheet.pota-role-civic {--pota-role-color:#f5d9a3}
+.pota .pota-actor-sheet.pota-role-command {--pota-role-color:#f0d078}
+.pota .pota-actor-sheet.pota-role-explorer {--pota-role-color:#bfe0a3}
+.pota .pota-actor-sheet.pota-role-technical {--pota-role-color:#afdcfc}
+.pota .pota-actor-sheet .pota-identity {
+  display:flex; flex-flow:column nowrap; align-items:stretch; gap:12px;
+  min-width:0; padding:15px; border:0; border-top:4px solid var(--pota-role-color);
+  border-radius:18px;
+  background:linear-gradient(120deg,var(--pota-hero),var(--pota-hero-deep));
+  color:#fff9eb; box-shadow:0 4px 12px #22282020;
+}
+.pota .pota-actor-sheet .pota-identity-top {display:flex;align-items:center;gap:14px;min-width:0}
+.pota .pota-actor-sheet .pota-identity-main {min-width:0;flex:1;gap:5px}
+.pota .pota-actor-sheet .pota-identity-meta {display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;min-width:0}
+.pota .pota-actor-sheet .pota-kicker {color:#fffbf1;font-size:10px;letter-spacing:.12em;opacity:.87}
+.pota .pota-actor-sheet .pota-species-label {color:#fff9eb;font-size:12px;font-weight:600;overflow-wrap:anywhere}
+.pota .pota-actor-sheet .pota-archetype-label {
+  align-self:flex-start;max-width:100%;overflow-wrap:anywhere;
+  padding:2px 9px; border:1px solid var(--pota-role-color); border-radius:999px;
+  color:var(--pota-role-color);font-size:11px;font-weight:700;
+}
+.pota .pota-actor-sheet .pota-identity .pota-portrait {
+  width:84px;height:84px;flex:0 0 84px;padding:0;
+  border:2px solid var(--pota-role-color);border-radius:16px;background:var(--pota-hero-deep);
+  box-shadow:0 3px 7px #1118;overflow:hidden;
+}
+.pota .pota-actor-sheet .pota-identity .pota-name {
+  width:100%;font-family:Georgia,"Times New Roman",serif;font-size:26px;letter-spacing:.01em;
+  min-height:36px;line-height:1.2;padding:4px 8px;margin:0;
+  background:#ffffff0d;color:#fff9eb;border:1px solid #ffffff38;border-radius:9px;
+}
+.pota .pota-actor-sheet .pota-identity .pota-name:focus,
+.pota .pota-actor-sheet .pota-identity button:focus-visible {
+  outline:2px solid var(--pota-role-color);outline-offset:2px;
+}
+.pota .pota-actor-sheet .pota-identity .pota-create {
+  flex:0 1 114px;align-self:center;border:1px solid #ffffff68;background:#ffffff14;
+  color:#fff9eb;font-size:11px;min-height:34px;border-radius:9px;padding:7px 10px;
+}
+.pota .pota-actor-sheet .pota-identity .pota-create:hover {background:#ffffff2e}
+.pota .pota-actor-sheet .pota-status {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(110px,100%),1fr));gap:8px;min-width:0}
+.pota .pota-actor-sheet .pota-status span {
+  min-width:0;padding:8px 11px;border-radius:11px;border:1px solid #ffffff2b;background:#ffffff10;
+}
+.pota .pota-actor-sheet .pota-status small {text-transform:none;letter-spacing:.015em;font-size:11px;color:#fff9eb;opacity:1}
+.pota .pota-actor-sheet .pota-status strong {font-size:19px;line-height:1.25;color:#fff9eb;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.pota .pota-actor-sheet .pota-tabs {
+  display:flex;flex-wrap:nowrap;overflow-x:auto;gap:5px;padding:5px;
+  border:1px solid var(--pota-border);border-radius:13px;background:var(--pota-panel);
+  scrollbar-width:thin;min-height:43px;box-shadow:var(--pota-card-shadow);
+}
+.pota .pota-actor-sheet .pota-tabs button {
+  flex:1 0 auto;white-space:nowrap;border:0;min-height:33px;padding:7px 11px;border-radius:8px;
+  background:transparent;color:var(--pota-accent-dark);font-size:12px;font-weight:650;
+}
+.pota .pota-actor-sheet .pota-tabs button[aria-pressed="true"],
+.pota .pota-actor-sheet .pota-tabs button[aria-pressed="true"]:hover {
+  background:var(--pota-accent);color:white;border:0;
+}
+.pota .pota-actor-sheet .pota-tabs button:not([aria-pressed="true"]):hover {background:var(--pota-accent-light)}
+/* Normally scroll the panel only. When the frame is especially short, the
+   inner panel keeps a usable scroll area and the whole sheet may also scroll.
+   Never clip controls underneath the fixed identity and navigation. */
+.pota .pota-actor-sheet .pota-sheet-content {
+  flex:1 1 auto;min-width:0;min-height:min(168px,100%);overflow:auto;
+  padding:2px 4px 8px 0;scrollbar-width:thin;scrollbar-color:var(--pota-border) transparent;
+}
+.pota .pota-actor-sheet .pota-panel {min-width:0;overflow-wrap:anywhere}
+.pota .pota-actor-sheet .pota-item-title {min-width:min(140px,100%);max-width:100%}
+.pota .pota-actor-sheet .pota-item-title>div,.pota .pota-actor-sheet .pota-item-actions,
+.pota .pota-actor-sheet .pota-section-heading h2 {min-width:0;max-width:100%}
+.pota .pota-actor-sheet .pota-item-actions button,.pota .pota-actor-sheet .pota-actions button,
+.pota .pota-actor-sheet .pota-artwork-controls button {max-width:100%;overflow-wrap:anywhere}
+.pota .pota-actor-sheet .pota-artwork-controls {min-width:min(130px,100%)}
+.pota .pota-actor-sheet .pota-section-card,
+.pota .pota-actor-sheet .pota-panel:not([data-sheet-panel="overview"]):not([data-sheet-panel="skills"]) {
+  padding:16px;border-radius:16px;border:1px solid var(--pota-border);
+  background:var(--pota-panel);box-shadow:var(--pota-card-shadow);min-width:0;
+}
+.pota .pota-actor-sheet .pota-section-card+.pota-section-card {margin-top:12px}
+.pota .pota-actor-sheet .pota-panel h2 {
+  font-family:Georgia,"Times New Roman",serif;font-size:20px;line-height:1.3;
+  border:0;border-bottom:1px solid var(--pota-border);padding-bottom:9px;margin-bottom:12px;color:var(--pota-accent-dark);
+}
+.pota .pota-actor-sheet .pota-panel h2:first-child {margin-top:0}
+.pota .pota-actor-sheet .pota-fields {grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr));gap:8px 13px}
+.pota .pota-actor-sheet label {margin:0;gap:4px;color:var(--pota-muted);font-size:12px;font-weight:650}
+.pota .pota-actor-sheet input:not([type="checkbox"]),.pota .pota-actor-sheet textarea {
+  color:var(--pota-ink);background:var(--pota-field);border:1px solid var(--pota-border);
+  border-radius:9px;min-height:33px;padding:6px 9px;font-size:13px;box-sizing:border-box;
+}
+.pota .pota-actor-sheet input::placeholder {color:var(--pota-muted);opacity:.9}
+.pota .pota-actor-sheet input:focus,.pota .pota-actor-sheet textarea:focus {
+  outline:2px solid var(--pota-accent);outline-offset:1px;box-shadow:none;
+}
+.pota .pota-actor-sheet button {border-radius:9px;min-height:34px;padding:6px 11px;font-size:12px;font-weight:650}
+.pota .pota-actor-sheet .pota-secondary {background:var(--pota-panel);color:var(--pota-accent-dark)}
+.pota .pota-actor-sheet .pota-secondary:hover {background:var(--pota-accent-light);color:var(--pota-accent-dark)}
+.pota .pota-actor-sheet .pota-actions {gap:8px;margin:12px 0 0}
+.pota .pota-actor-sheet .pota-actions+h2 {margin-top:18px}
+.pota .pota-actor-sheet .pota-defenses {grid-template-columns:repeat(auto-fit,minmax(min(100px,100%),1fr));gap:8px}
+.pota .pota-actor-sheet .pota-defenses span {padding:10px 5px;border-radius:11px;background:var(--pota-accent-light)}
+.pota .pota-actor-sheet .pota-defenses small {font-size:11px;text-transform:none;letter-spacing:0;opacity:1}
+.pota .pota-actor-sheet .pota-defenses strong {font-size:21px;line-height:1.25}
+.pota .pota-actor-sheet .pota-grid {grid-template-columns:repeat(auto-fit,minmax(min(265px,100%),1fr));gap:12px}
+.pota .pota-actor-sheet fieldset {border-radius:14px;padding:10px 12px 12px;box-shadow:var(--pota-card-shadow)}
+.pota .pota-actor-sheet legend {font-size:17px;padding:0 8px}
+.pota .pota-actor-sheet .pota-line {grid-template-columns:minmax(0,1fr) 56px 60px;gap:6px;margin:5px 0}
+.pota .pota-actor-sheet .pota-line input {text-align:center;padding:4px;min-height:30px;font-variant-numeric:tabular-nums}
+.pota .pota-actor-sheet .pota-line button {padding:4px 6px;min-height:30px}
+.pota .pota-actor-sheet label.pota-check {align-self:end;min-height:33px;border-radius:9px}
+.pota .pota-actor-sheet .pota-artwork button:has(img),
+.pota .pota-actor-sheet .pota-item-title img {border-radius:10px;background:var(--pota-accent-light)}
+.pota .pota-actor-sheet .pota-inventory-group {border-radius:12px;margin:13px 0 0}
+.pota .pota-actor-sheet .pota-inventory-group h3 {background:var(--pota-accent-light);padding:11px 13px}
+.pota .pota-actor-sheet .pota-inventory-row {padding:11px 12px}
+.pota .pota-actor-sheet .pota-history,.pota .pota-actor-sheet .pota-empty,
+.pota .pota-actor-sheet .pota-ammo,.pota .pota-actor-sheet .pota-maintained,
+.pota .pota-actor-sheet .pota-warning {border-radius:10px}
+.pota .pota-actor-sheet .pota-history {margin-top:12px}
+@container pota-actor (max-width:515px) {
+  .pota .pota-actor-sheet .pota-identity {padding:10px;gap:8px;border-radius:14px}
+  .pota .pota-actor-sheet .pota-identity-top {display:grid;grid-template-columns:64px minmax(0,1fr);gap:7px 9px;align-items:center}
+  .pota .pota-actor-sheet .pota-identity .pota-portrait {width:64px;height:64px;flex-basis:64px;border-radius:12px}
+  .pota .pota-actor-sheet .pota-identity .pota-name {font-size:20px}
+  .pota .pota-actor-sheet .pota-identity .pota-create {grid-column:2;justify-self:end;max-width:100%;min-height:29px;padding:5px 9px}
+  .pota .pota-actor-sheet .pota-status {grid-template-columns:repeat(auto-fit,minmax(min(87px,100%),1fr));gap:5px}
+  .pota .pota-actor-sheet .pota-status span {padding:4px 8px}
+  .pota .pota-actor-sheet .pota-status strong {font-size:15px}
+  .pota .pota-actor-sheet .pota-tabs button {flex:0 0 auto;padding:7px 9px}
+  .pota .pota-actor-sheet .pota-section-heading {flex-direction:column;align-items:stretch}
+  .pota .pota-actor-sheet .pota-inventory-row {align-items:flex-start}
+  .pota .pota-actor-sheet .pota-item-title {flex:1 0 100%}
+  .pota .pota-actor-sheet .pota-line {grid-template-columns:minmax(0,1fr) 49px 54px;gap:5px}
+  .pota .pota-actor-sheet .pota-section-card,
+  .pota .pota-actor-sheet .pota-panel:not([data-sheet-panel="overview"]):not([data-sheet-panel="skills"]) {padding:12px;border-radius:12px}
+}
+@container pota-actor (max-width:340px) {
+  .pota .pota-actor-sheet .pota-identity-top {grid-template-columns:48px minmax(0,1fr)}
+  .pota .pota-actor-sheet .pota-identity .pota-portrait {width:48px;height:48px;flex-basis:48px}
+  .pota .pota-actor-sheet .pota-identity .pota-name {font-size:17px}
+  .pota .pota-actor-sheet .pota-identity .pota-create {grid-column:1/-1}
+  .pota .pota-actor-sheet .pota-status {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pota .pota-actor-sheet .pota-fields {grid-template-columns:minmax(0,1fr)}
+  .pota .pota-actor-sheet .pota-grid {grid-template-columns:minmax(0,1fr)}
+  .pota .pota-actor-sheet .pota-line {grid-template-columns:minmax(0,1fr) 45px 49px;gap:4px}
+  .pota .pota-actor-sheet .pota-line button {padding:3px}
+  .pota .pota-actor-sheet fieldset {padding:7px 8px}
+}
+@media (prefers-reduced-motion:reduce) {
+  .pota .pota-actor-sheet * {scroll-behavior:auto}
+}
