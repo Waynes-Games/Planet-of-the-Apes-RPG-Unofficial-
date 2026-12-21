@@ -1,4 +1,4 @@
-# Foundry v14 acceptance checklist — 1.0.0 release preparation
+# Foundry v14 acceptance checklist — 1.1.0
 
 Use a disposable world, backup and two ordinary desktop browser sessions with distinct GM/player identities. Record build, system and Dice So Nice versions, results and reproducible errors. Restore all temporary permissions, resources and settings. Do not publish private actor names or session information.
 
@@ -36,9 +36,9 @@ Record evidence for every row (pass/fail/not tested). Avoid falsely claiming tha
 
 ## Release gate
 
-Step 70 confirmed live RC5 chat privacy and fallback while Dice So Nice 6.4.6 was active, but its 3D renderer could not load textures; the new 1.0.0 metadata/documentation build must still be smoke-tested in private QA. Proceed only when the owner reviews desktop results and live blind-privacy acceptance, the exact versioned candidate passes QA, and fresh backup/rollback assets are in place. Remaining feature-specific acceptance can be explicitly deferred with documented limitations. Automated tests must all pass; any gameplay/privacy change requires a fresh build and affected retesting.
+Prior stable and RC5 acceptance verified the chat fallback and ordinary UI privacy while Dice So Nice 6.4.6 was active; the optional renderer could not load textures in the remote environment. The owner accepted the remaining remote outward-resize discrepancy and uncertified optional 3D animation as documented known issues. The exact 1.1.0 archive still requires a private QA smoke test and approval before publishing or production deployment. Automated tests must all pass; any gameplay/privacy change requires a fresh build and affected retesting. Evidence for individual checks must state pass, fail, prior evidence, or deferred; do not treat waived optional checks as passed.
 
-## 1.1.0 RC5 actor-window gate
+## 1.1.0 actor-window and exact-package smoke test
 
 - [ ] Confirm the exact pinned candidate in a private QA world (never production).
 - [ ] Scientist and Vehicle: record original expanded dimensions; double-click title, confirm 200 × 36 collapsed header; double-click, wait for transition and confirm both original dimensions return. Repeat at least twice and with independent sheets.
