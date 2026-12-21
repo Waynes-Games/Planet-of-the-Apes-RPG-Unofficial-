@@ -36,3 +36,5 @@ The runtime files (scripts, styles, templates, language and all 92 portraits) we
 The source manifest is the same except the package tool adds the version-pinned repository/manifest/download URLs. Source documentation has been updated and historical repository files retained; ZIP timestamps/metadata can differ. A newly packaged development ZIP is therefore not claimed to have the same archive hash or to be the exact previously tested binary. Do not publish it without reviewing and testing the exact proposed release artifact.
 
 The private backup, QA world, player configuration, diagnostic macro with private fixture identifiers, and raw trace are not part of this public branch.
+
+**Step 84 follow-up:** [Final release review](STEP84-RELEASE-REVIEW.md) — 38 test files pass, including a fresh passive-resize regression and versioned packaging rehearsal. Stable promotion remains on hold.
