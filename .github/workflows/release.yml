@@ -14,9 +14,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - run: sudo apt-get update && sudo apt-get install -y imagemagick
       - run: |
           for f in scripts/*.mjs tools/*.mjs; do node --check "$f" || exit 1; done
           node tools/restore-portraits.mjs
+          node tools/build-token-subjects.mjs
           for f in tests/*.mjs; do node "$f" || exit 1; done
       - run: |
           TAG="v$(node -p "require('./system.json').version")"
@@ -28,3 +30,4 @@ jobs:
           path: |
             dist/system.json
             dist/pota-d6mv.zip
+

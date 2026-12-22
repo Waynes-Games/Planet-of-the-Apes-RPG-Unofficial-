@@ -1,4 +1,4 @@
-// Integration rehearsal for the exact v1.2.0-dev.1 module.
+// Integration rehearsal for the exact v1.2.0-dev.2 module.
 // No Foundry server or native canvas is loaded; documents/hooks are simulated.
 import assert from "node:assert/strict";
 import {performance} from "node:perf_hooks";
@@ -54,7 +54,7 @@ registerTokenEnhancements({hooks:{on:(key,fn)=>{assert.ok(!events.has(key));even
  currentGame,getCanvas:()=>view,notify,confirm:options=>{
    dialogCalls++;dialogs.push(options);return new Promise(resolve=>{modal=resolve;});
  }});
-assert.deepEqual([...events.keys()].sort(),["getSceneControlButtons","preCreateToken","preMoveToken"]);
+assert.deepEqual([...events.keys()].sort(),["getSceneControlButtons","preCreateToken","preMoveToken","ready"]);
 const controls={tokens:{tools:{select:{}}}};
 events.get("getSceneControlButtons")(controls);
 const tool=controls.tokens.tools.potaTokenFrames;
@@ -62,7 +62,7 @@ const add=t=>(scene.tokens.set(t.id,t),t);
 const reset=()=>{modal=null;notices.length=0;batches.length=0;dialogs.length=0;scene.tokens.clear();view={scene,ready:true,tokens:{controlled:[]}};currentGame.user={isGM:false};};
 const select=(...tokens)=>{view.tokens.controlled=tokens.map(document=>({document}));};
 const settle=()=>new Promise(resolve=>setImmediate(resolve));
-const click=()=>tool.onChange();
+const click=async()=>{tool.onChange();await settle();};
 const confirm=async (answer=true)=>{assert.equal(typeof modal,"function");const f=modal;modal=null;f(answer);await settle();};
 const checks=[];
 function pass(label){checks.push(label);}
@@ -127,9 +127,9 @@ pass("100,000 simulated movement callbacks; only autoRotate writes, no token bat
 
 // Cancellation and intentional scene-change isolation.
 reset();
-const a=add(makeToken("a",scientist));select(a);click();await confirm(false);
+const a=add(makeToken("a",scientist));select(a);await click();await confirm(false);
 assert.equal(a.data.ring.enabled,false);assert.equal(batches.length,0);
-click();view={scene:{id:"other"},ready:true,tokens:{controlled:[]}};await confirm(true);
+await click();view={scene:{id:"other"},ready:true,tokens:{controlled:[]}};await confirm(true);
 assert.equal(batches.length,0);assert.match(notices.at(-1)[1],/scene changed/i);
 pass("Cancel and navigation to another scene before confirmation");
 
@@ -140,8 +140,8 @@ const okay=add(makeToken("okay",scientist)), revoked=add(makeToken("revoked",sol
  removed=add(makeToken("removed",scientist)), customized=add(makeToken("custom",soldier)),
  late=add(makeToken("late",scientist)), unmanaged=add(makeToken("unmanaged",scientist,false));
 select(okay,revoked,removed,customized,unmanaged);
-click();
-click(); // busy guard must not open another dialog
+await click();
+await click(); // busy guard must not open another dialog
 assert.equal(dialogs.length,1);
 revoked.owner=false;scene.tokens.delete(removed.id);
 customized.data.ring.enabled=true;customized.data.ring.colors.ring="#abcdef";
@@ -153,14 +153,14 @@ assert.equal(late.data.ring.enabled,false);
 assert.equal(revoked.data.ring.enabled,false);
 assert.equal(customized.data.ring.colors.ring,"#abcdef");
 const before=structuredClone(okay.data);
-select(okay);click();await settle();
+select(okay);await click();await settle();
 assert.equal(batches.length,1);
 assert.deepEqual(okay.data,before);
 okay.actor=soldier;
-click();await confirm(true);
+await click();await confirm(true);
 assert.equal(okay.data.ring.colors.ring,tokenFrameTheme(soldier).ringColor);
 okay.data.ring.enabled=false;okay.actor=scientist;
-click();await settle();
+await click();await settle();
 assert.equal(okay.data.ring.enabled,false);
 assert.equal(batches.length,2);
 pass("Duplicate-click guard, selection snapshot, delete/revoke/customize races and idempotent refresh");
@@ -171,9 +171,9 @@ for(let i=0;i<200;i++){
  const t=add(makeToken("token-"+i,i%4===0?vehicle:i%4===1?beast:scientist,i%2===0));
  if(i%4===2){ t.data.ring.enabled=true;t.data.ring.colors.ring="#abcdef"; }
 }
-click();await settle();assert.equal(dialogs.length,0);assert.equal(batches.length,0);
+await click();await settle();assert.equal(dialogs.length,0);assert.equal(batches.length,0);
 currentGame.user.isGM=true;
-click();await confirm(true);
+await click();await confirm(true);
 assert.equal(batches.length,1);assert.equal(batches[0].length,100);
 assert.ok(batches[0].every(p=>Object.keys(p).every(k=>k==="_id"||k.startsWith("ring.")||k===`flags.${ID}.tokenFrame`)));
 pass("200-token mixed scene, 100 eligible, one document batch; player empty selection denied");
@@ -183,10 +183,10 @@ reset();const retry=add(makeToken("retry",scientist));select(retry);
 failUpdate=true;
 const originalError=console.error;let failures=0;
 console.error=()=>{failures++;};
-try{click();await confirm(true);}finally{console.error=originalError;failUpdate=false;}
+try{await click();await confirm(true);}finally{console.error=originalError;failUpdate=false;}
 assert.equal(failures,1);assert.equal(retry.data.ring.enabled,false);
 assert.equal(notices.at(-1)[0],"error");
-click();await confirm(true);assert.equal(retry.data.ring.enabled,true);
+await click();await confirm(true);assert.equal(retry.data.ring.enabled,true);
 pass("Database failure handled and subsequent retry succeeds");
 
 const output={test:"exact-package simulated integration",checks,moveOperations:count,measuredMilliseconds:Math.round(elapsed*100)/100,settingsReads,dialogCalls,status:"passed",

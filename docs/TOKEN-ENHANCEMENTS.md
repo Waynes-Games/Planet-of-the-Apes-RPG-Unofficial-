@@ -1,4 +1,4 @@
-# Token enhancements (v1.2.0-dev.1)
+# Token enhancements (v1.2.0-dev.2)
 
 This is a development build for a disposable Foundry VTT v14 test world. The
 accepted v1.1.0 package and release tag remain unchanged.
@@ -54,11 +54,36 @@ so the Lawgiver should avoid revealing a secret archetype through its frame.
    game setting stops automatic framing of new tokens; it does not remove
    previously applied rings.
 
-The tool updates only ring fields and a system flag for ownership of the
-system-applied colors, in one embedded-document update per affected scene. It
+The tool updates ring fields and a system ownership flag, plus the verified
+original-art CDN path for a bundled placed token on Forge when needed, in one
+embedded-document update per affected scene. It
 does not scan or alter other scenes or mass-migrate existing worlds on launch.
 The actual ring rendering is native, so lighting, fog of war and disposition
 borders remain controlled by Foundry.
+
+### Bundled ring artwork and Forge (Step 90)
+
+The 92 existing WebP portraits remain byte-for-byte unchanged. The build derives
+512 × 512 transparent circular PNG subjects with padding for the native ring.
+Existing Actor portraits and prototype textures are not rewritten. On Forge
+the system attempts two directory listings at startup and uses only validated
+CDN URLs returned by Forge's FilePicker (with the documented data-source
+fallback). No account URL is guessed or downloaded during movement. If asset
+listing is unavailable or incomplete, the affected bundled token is skipped;
+the explicit scene tool can retry. A skipped token does not prove its original
+texture is loadable. Check the Forge asset library/import path in QA.
+
+Unchanged dev.1-managed rings can be upgraded by the scene tool. Custom rings,
+subjects, scaling, disabled rings, and edited managed source art remain protected.
+For custom opaque art, a native ring may be obscured; use your own transparent
+subject via the native configuration. The flag retains the original texture if
+the system applied a canonical URL. Do not persist dev.2 token subjects into a
+world that will be reopened under v1.1.0 without removing/resetting those subjects
+and restoring the original texture first. Only disposable QA scenes are approved.
+
+Build: run `node tools/restore-portraits.mjs` and
+`node tools/build-token-subjects.mjs` (requires ImageMagick). The release packaging
+tool performs both automatically. Generated PNGs are not tracked in source.
 
 ## Movement and intentional facing
 
@@ -112,6 +137,7 @@ single batched updates. These use simulated Foundry hook callbacks.
 
 - Foundry v14 preMoveToken:
   https://foundryvtt.com/api/v14/functions/hookEvents.preMoveToken.html
+- Forge FilePicker: https://forums.forge-vtt.com/t/using-the-filepicker-to-interact-with-the-assets-library/98008
 - Foundry v14 controls:
   https://foundryvtt.com/api/v14/functions/hookEvents.getSceneControlButtons.html
 - Foundry dynamic token rings:
