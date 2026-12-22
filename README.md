@@ -15,6 +15,10 @@ A fan-maintained standalone D6MV game system for Foundry Virtual Tabletop v14. I
 
 The published v1.1.0 package is fixed. Documentation on the default branch may be newer than the documentation bundled with the release. Do not install a ZIP built from the moving default branch in place of the exact published asset.
 
+## Development candidate: v1.2.0-dev.2 (token enhancements; Step 90 QA repair)
+
+See [themed token frames and preserved movement facing](docs/TOKEN-ENHANCEMENTS.md). This candidate requires Foundry v14 live acceptance; it does not replace the stable v1.1.0 release.
+
 ## What's included
 
 - Character, NPC, creature and vehicle sheets with organized sections, portrait and token selection, and GM-only controls.
