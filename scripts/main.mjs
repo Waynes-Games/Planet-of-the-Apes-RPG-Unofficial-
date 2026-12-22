@@ -1,3 +1,4 @@
+import {registerTokenEnhancements} from "./token-enhancements.mjs";
 import {ActorWindowRestoreMixin} from "./actor-window.mjs";
 import {createRequest,damagePool,defenseDN,matchesTarget,selectedTarget,MAX_AUTOMATED_PIPS} from "./targeted-combat.mjs";
 import {postTargetedRequest,renderTargetedRequest,reviewCombatQueue} from "./targeted-combat-ui.mjs";
@@ -526,6 +527,7 @@ class PotaItemSheet extends HandlebarsApplicationMixin(ItemSheetV2){
  }
 }
 Hooks.once("init",()=>{
+ registerTokenEnhancements();
  const choices=Object.fromEntries(diceThemes.map(([id,label])=>[id,label]));
  for(const [key,name,defaultValue] of [["wildDiceColor","Planet of the Apes: Wild Die color","pota-wild"],["standardDiceColor","Planet of the Apes: Standard dice color","pota-ivory"]]){
  game.settings.register(ID,key,{name,hint:"Personal Dice So Nice color preset. Matching colors automatically use a contrasting Wild Die.",scope:"client",config:true,type:String,choices,default:defaultValue});
@@ -552,3 +554,4 @@ Hooks.on("updateActor",async(actor,changes)=>{const injury=foundry.utils.getProp
 
 Hooks.on("renderChatMessageHTML",renderTargetedRequest);
 Hooks.on("renderChatMessageHTML",renderWildDice);
+
