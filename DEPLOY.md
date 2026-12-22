@@ -10,6 +10,8 @@ for f in scripts/*.mjs tools/*.mjs tests/*.mjs; do node --check "$f" || exit 1; 
 for f in tests/*.mjs; do node "$f" || exit 1; done
 node tools/package.mjs Waynes-Games/Planet-of-the-Apes-RPG-Unofficial- v1.1.0
 ```
+**Maintenance note:** the published v1.1.0 artifacts are immutable for this project. The packaging tool includes README and docs, so building from a later documentation commit can change ZIP bytes even when the runtime is unchanged. For reproduction use the approved v1.1.0 tag and published hashes in [installation](docs/INSTALL.md); never replace its assets with a documentation rebuild. Later workflow build artifacts are not release assets.
+
 The generated dist/system.json and dist/pota-d6mv.zip are the versioned manifest and inner system-only archive. The package adds version-pinned HTTPS release URLs. Compare the standalone manifest byte-for-byte to the embedded manifest, verify referenced files, and calculate SHA-256 for both artifacts. Generated dist files and extracted portrait assets are not tracked; the historical portrait archive restores the 92 verified assets.
 
 ## Release and deployment

@@ -36,9 +36,9 @@ Record evidence for every row (pass/fail/not tested). Avoid falsely claiming tha
 
 ## Release gate
 
-Prior stable and RC5 acceptance verified the chat fallback and ordinary UI privacy while Dice So Nice 6.4.6 was active; the optional renderer could not load textures in the remote environment. The owner accepted the remaining remote outward-resize discrepancy and uncertified optional 3D animation as documented known issues. The exact 1.1.0 archive still requires a private QA smoke test and approval before publishing or production deployment. Automated tests must all pass; any gameplay/privacy change requires a fresh build and affected retesting. Evidence for individual checks must state pass, fail, prior evidence, or deferred; do not treat waived optional checks as passed.
+Prior stable and RC5 acceptance verified the chat fallback and ordinary UI privacy while Dice So Nice 6.4.6 was active; the optional renderer could not load textures in the remote environment. The owner accepted the remaining remote outward-resize discrepancy and uncertified optional 3D animation as documented known issues. The published exact v1.1.0 archive passed private QA, 38 automated regression scripts and all six owner-reported production smoke checks. The visual limitations remain deferred, not passed. For future builds, run a new private QA smoke test with the exact candidate and obtain approval before publishing or production deployment. Automated tests must all pass; any gameplay/privacy change requires a fresh build and affected retesting. Evidence for individual checks must state pass, fail, prior evidence, or deferred; do not treat waived optional checks as passed.
 
-## 1.1.0 actor-window and exact-package smoke test
+## Actor-window and exact-package smoke test (for future candidates)
 
 - [ ] Confirm the exact pinned candidate in a private QA world (never production).
 - [ ] Scientist and Vehicle: record original expanded dimensions; double-click title, confirm 200 × 36 collapsed header; double-click, wait for transition and confirm both original dimensions return. Repeat at least twice and with independent sheets.
